@@ -18,7 +18,7 @@ The input is the ticket: inside `implement`, the ticket being worked on; on a pu
 
    A new check must fail when the criterion fails: where you can, run it once without the change and see it go red.
 2. **Run every check**, open every image in `verify/<ticket>/` the change touched, and read logs and error output in full.
-3. **Standards.** Read the diff since the branch left the main branch: does it follow the repo's documented standards (`AGENTS.md` or `CLAUDE.md`, `CODING_STANDARDS.md` if it exists, the knowledge base `docs/agents/domain.md` names, and for tests the rules in the `implement` skill's `tdd.md`), and does everything in it belong to the ticket? Work outside the ticket is noted for the user.
+3. **Standards.** Read the diff since the branch left the `dev` branch: does it follow the repo's documented standards (`AGENTS.md` or `CLAUDE.md`, `CODING_STANDARDS.md` if it exists, the knowledge base `docs/agents/domain.md` names, and for tests the rules in the `implement` skill's `tdd.md`), and does everything in it belong to the ticket? Work outside the ticket is noted for the user.
 4. **Fix and repeat** while doing the work, until every check passes. On a pull request, list what fails instead.
 5. **Report.** While doing the work, report each run to the user; when the verdict is ready to merge, and on a pull request, post a **Verify** log entry on the ticket: the commit it checked, each criterion with its check and result, the standards findings, one line naming what was not checked, and a verdict: **ready to merge** or **changes needed**.
 
