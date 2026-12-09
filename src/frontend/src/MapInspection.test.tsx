@@ -23,15 +23,22 @@ it('selects map nodes/routes, excludes filtered paths, and retains context in th
     .getByLabelText('Map of central Torino')
     .querySelector('canvas')!;
   // 800×600 fallback projection: 600/104 px per world unit, centered at (2,4).
-  pick(canvas, 504, 288); // midpoint of r2's first horizontal segment
+  pick(canvas, 538, 352); // r2 heading south toward Valentino
   expect(screen.getByLabelText('Corridor')).toHaveValue('r2');
   expect(screen.getByText('Piazza → Parco del Valentino')).toBeInTheDocument();
   expect(screen.getByText(/1,480 m · 34.2 °C/)).toBeInTheDocument();
+  await user.click(screen.getByRole('tab', { name: 'Thermal' }));
+  expect(screen.getByText(/1,480 m · 34.2 °C/)).toBeVisible();
+  await user.click(screen.getByRole('tab', { name: 'Connectivity' }));
   pick(canvas, 388, 277); // Piazza Castello
   expect(screen.getByText('36.9 °C · Above threshold')).toBeInTheDocument();
+  await user.click(screen.getByRole('tab', { name: 'Interventions' }));
+  expect(screen.getByText('36.9 °C · Above threshold')).toBeVisible();
+  await user.click(screen.getByRole('tab', { name: 'Connectivity' }));
   await user.click(screen.getByRole('checkbox', { name: 'Heat barriers' }));
   pick(canvas, 296, 202); // r3, now hidden
   expect(screen.getByLabelText('Corridor')).toHaveValue('r2');
+  expect(screen.getByText('36.9 °C · Above threshold')).toBeVisible();
   await user.click(screen.getByRole('tab', { name: 'Thermal' }));
   expect(screen.getByLabelText('Cooling location')).toHaveValue('n01');
   expect(
@@ -39,6 +46,9 @@ it('selects map nodes/routes, excludes filtered paths, and retains context in th
   ).toBe(canvas);
   await user.click(screen.getByRole('tab', { name: 'Connectivity' }));
   await user.selectOptions(screen.getByLabelText('Scenario'), 'typical');
+  expect(screen.getByText('32.5 °C · Above threshold')).toBeVisible();
+  // At 15:00 the same corridor is now open in Typical summer.
+  pick(canvas, 538, 352);
   expect(screen.getByText(/1,480 m · 29.8 °C/)).toBeInTheDocument();
   await user.click(screen.getByRole('checkbox', { name: 'Open routes' }));
   pick(canvas, 296, 202);

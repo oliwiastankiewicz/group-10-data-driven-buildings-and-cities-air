@@ -436,7 +436,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           })
         );
         mesh.renderOrder = 6;
-        outline.renderOrder = 5;
+        outline.renderOrder = 7;
         outline.visible = false;
         routeGroup.add(outline, mesh);
         routeMeshes.push({
@@ -453,7 +453,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         {
           ring: THREE.Mesh;
           dot: THREE.Mesh;
-          pulse: THREE.Mesh;
+          outline: THREE.Mesh;
         }
       > = {};
 
@@ -494,18 +494,16 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         dot.position.y = 0.04;
         g.add(dot);
 
-        const pulse = new THREE.Mesh(
-          new THREE.RingGeometry(1.8, 2.25, 28),
+        const outline = new THREE.Mesh(
+          new THREE.RingGeometry(1.85, 2.4, 28),
           new THREE.MeshBasicMaterial({
             color: PALETTE.ink,
-            transparent: true,
-            opacity: 0,
             side: THREE.DoubleSide
           })
         );
-        pulse.rotation.x = -Math.PI / 2;
-        pulse.position.y = 0.03;
-        g.add(pulse);
+        outline.rotation.x = -Math.PI / 2;
+        outline.position.y = 0.03;
+        g.add(outline);
 
         g.traverse((object) => {
           if (object instanceof THREE.Mesh) {
@@ -516,7 +514,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           }
         });
         nodeGroup.add(g);
-        nodeMeshes[n.id] = { ring, dot, pulse };
+        nodeMeshes[n.id] = { ring, dot, outline };
       });
 
       const homeGroup = new THREE.Group();
@@ -584,6 +582,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           const col = n.usable ? PALETTE.route : PALETTE.barrier;
           (m.ring.material as THREE.MeshBasicMaterial).color.set(col);
           (m.dot.material as THREE.MeshBasicMaterial).color.set(col);
+          m.outline.visible = s.selectedNodeId === n.id;
         });
 
         d.routes.forEach((r) => {
@@ -594,7 +593,9 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           rm.mesh.visible = passable
             ? s.layers.routes && s.showOpenRoutes
             : s.layers.barriers && s.layers.routes;
-          rm.outline.visible = rm.mesh.visible && s.selectedRouteId === r.id;
+          const selected = s.selectedRouteId === r.id;
+          rm.outline.visible = rm.mesh.visible && selected;
+          rm.mesh.renderOrder = selected ? 8 : 6;
         });
       };
 
@@ -728,13 +729,9 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         }
       };
 
-      const t0 = performance.now();
-      const reduce = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches;
       let rafId = 0;
 
-      const frame = (now: number) => {
+      const frame = () => {
         cam.az += (cam.azT - cam.az) * 0.14;
         cam.el += (cam.elT - cam.el) * 0.14;
         cam.size += (cam.sizeT - cam.size) * 0.14;
@@ -760,20 +757,6 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           l.el.style.display = '';
           l.el.style.left = `${p.x}px`;
           l.el.style.top = `${p.y}px`;
-        });
-
-        const pulseT = reduce ? 0 : (now - t0) / 1000;
-        const activeSel = stateRef.current.selectedNodeId;
-        Object.keys(nodeMeshes).forEach((k) => {
-          const m = nodeMeshes[k];
-          const mat = m.pulse.material as THREE.MeshBasicMaterial;
-          if (activeSel === k) {
-            const sc = 1 + ((pulseT * 0.9) % 1) * 0.55;
-            m.pulse.scale.set(sc, sc, sc);
-            mat.opacity = 0.55 * (1 - ((pulseT * 0.9) % 1));
-          } else {
-            mat.opacity = 0;
-          }
         });
 
         renderer.render(scene, camera);

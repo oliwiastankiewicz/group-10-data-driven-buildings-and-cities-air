@@ -52,6 +52,7 @@ export function Workspace() {
   const utilityButton = useRef<HTMLButtonElement | null>(null);
   const [pickedKind, setPickedKind] = useState<'node' | 'route' | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  const layerPath = useRef<string | null>(null);
   const {
     scenario,
     setScenario,
@@ -68,12 +69,20 @@ export function Workspace() {
     resetState
   } = useAppState();
   const mods = mode === 'interventions' ? modsFor(activeInterventions) : {};
+  const selectionKind = pickedKind ?? (mode === 'connectivity' ? 'route' : null);
   useEffect(() => {
-    setLayers(defaultLayers(mode));
-    setPickedKind(null);
+    if (layerPath.current === pathname) return;
+    layerPath.current = pathname;
+    const next = defaultLayers(mode);
+    // Keep the inspected corridor visible when Thermal would normally hide it.
+    if (mode === 'thermal' && pickedKind === 'route') {
+      next.routes = layers.routes;
+      next.barriers = layers.barriers;
+    }
+    setLayers(next);
     setUtility(pathname === '/settings' ? 'settings' : null);
     document.title = `Open City · ${MODES.find((m) => m[0] === mode)![1]}`;
-  }, [mode, pathname, setLayers]);
+  }, [layers, mode, pathname, pickedKind, setLayers]);
   useEffect(() => {
     const dismiss = (event: PointerEvent) => {
       if (!utilitiesRef.current?.contains(event.target as Node))
@@ -362,8 +371,8 @@ export function Workspace() {
       <div className="workspace-map">
         <CityMap
           ref={mapRef}
-          selectedNodeId={pickedKind === 'route' ? null : selectedNode}
-          selectedRouteId={pickedKind === 'node' ? null : selectedRoute}
+          selectedNodeId={selectionKind === 'node' ? selectedNode : null}
+          selectedRouteId={selectionKind === 'route' ? selectedRoute : null}
           onPickRoute={(id) => {
             setSelectedRoute(id);
             setPickedKind('route');
@@ -398,14 +407,14 @@ export function Workspace() {
           selectedNode={selectedNode}
           selectNode={(id) => {
             setSelectedNode(id);
-            setPickedKind('node');
+            setPickedKind(id ? 'node' : null);
           }}
           selectedRoute={selectedRoute}
           selectRoute={(id) => {
             setSelectedRoute(id);
             setPickedKind('route');
           }}
-          pickedKind={pickedKind}
+          selectionKind={selectionKind}
           openRoutes={openRoutes}
           setOpenRoutes={setOpenRoutes}
         />
