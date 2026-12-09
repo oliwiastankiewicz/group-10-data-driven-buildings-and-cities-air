@@ -47,7 +47,7 @@ const LAYER_ITEMS: Array<{
 ];
 
 export function OverviewPage() {
-  const { scenario, hour, threshold, layers, toggleLayer, showToast } = useAppState();
+  const { scenario, hour, threshold, layers, toggleLayer, showToast, unit, temperature } = useAppState();
   const mapRef = useRef<CityMapHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -262,7 +262,7 @@ export function OverviewPage() {
               <div className="popover__row">
                 <span>Node temperature</span>
                 <span className="mono">
-                  {selectedNode ? `${selectedNode.temp.toFixed(1)} °C` : '—'}
+                  {selectedNode ? `${temperature(selectedNode.temp)} °${unit}` : '—'}
                 </span>
               </div>
               <div className="popover__row">
@@ -321,8 +321,8 @@ export function OverviewPage() {
           <div className="snapshot">
             <div>
               <div className="tempbig">
-                <span data-testid="overview-air">{d.air.toFixed(1)}</span>
-                <span className="deg">°C</span>
+                <span data-testid="overview-air">{temperature(d.air)}</span>
+                <span className="deg">°{unit}</span>
               </div>
               <div className="metric__hint" style={{ marginTop: '5px' }}>
                 Open air · 2 m above ground
@@ -336,7 +336,7 @@ export function OverviewPage() {
                 className="mono"
                 style={{ fontSize: '13px', color: 'var(--color-primary)' }}
               >
-                {threshold.toFixed(1)} °C
+                {temperature(threshold)} °{unit}
               </span>
             </div>
           </div>
@@ -450,7 +450,7 @@ export function OverviewPage() {
                 <tr>
                   <th>Node</th>
                   <th>Type</th>
-                  <th style={{ textAlign: 'right' }}>°C</th>
+                  <th style={{ textAlign: 'right' }}>°{unit}</th>
                   <th />
                 </tr>
               </thead>
@@ -466,7 +466,7 @@ export function OverviewPage() {
                     <td style={{ fontSize: '10px' }}>
                       {kindLabel(n.kind).replace('Public ', '')}
                     </td>
-                    <td className="num">{n.temp.toFixed(1)}</td>
+                    <td className="num">{temperature(n.temp)}</td>
                     <td style={{ width: '12px' }}>
                       <i className={`dot ${n.usable ? '' : 'dot--warn'}`} />
                     </td>

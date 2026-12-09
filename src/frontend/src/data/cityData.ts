@@ -415,7 +415,7 @@ export function connectedHours(
 ): number {
   let total = 0;
 
-  for (let h = 7; h <= 22; h += 0.25) {
+  for (let h = 7; h < 22; h += 0.25) {
     total += chainCredit(scnId, h, threshold, mods) * 0.25;
   }
 

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { exportFigure } from './exportFigure';
 import { getScenario, scenarios } from '../data/cityData';
-import { hourLabel, useAppState } from '../state/AppContext';
+import { useAppState } from '../state/AppContext';
 
 interface NavItem {
   to: string;
@@ -19,8 +20,24 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function AppShell() {
-  const { scenario, hour, toastMessage, setScenario, showToast } = useAppState();
+  const {
+    scenario,
+    hour,
+    threshold,
+    unit,
+    temperature,
+    toastMessage,
+    setScenario,
+    showToast
+  } = useAppState();
+  const { pathname } = useLocation();
   const activeScenario = getScenario(scenario);
+
+  useEffect(() => {
+    const title =
+      NAV_ITEMS.find((item) => item.to === pathname)?.label ?? 'Overview';
+    document.title = `OPEN CITY — ${title}`;
+  }, [pathname]);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -57,8 +74,8 @@ export function AppShell() {
   }, []);
 
   const handleExport = () => {
-    const stamp = hourLabel(hour).replace(':', '');
-    showToast(`Figure exported · open-city_overview_${stamp}.svg`);
+    exportFigure(scenario, hour, threshold, unit, pathname);
+    showToast('SVG figure downloaded');
   };
 
   return (
@@ -97,9 +114,14 @@ export function AppShell() {
           <strong>{activeScenario.label}</strong>
           <div
             className="mono"
-            style={{ fontSize: '9.5px', color: 'var(--ink-3)', marginTop: '3px' }}
+            style={{
+              fontSize: '9.5px',
+              color: 'var(--ink-3)',
+              marginTop: '3px'
+            }}
           >
-            <span>{activeScenario.date}</span> · peak 36.4 °C
+            <span>{activeScenario.date}</span> · peak{' '}
+            {temperature(Math.max(...activeScenario.curve))} °{unit}
           </div>
         </div>
 
@@ -120,7 +142,11 @@ export function AppShell() {
           onClick={() => setNavOpen((v) => !v)}
         >
           <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
-            <path d="M0 1h14M0 6h14M0 11h14" stroke="currentColor" strokeWidth="1.4" />
+            <path
+              d="M0 1h14M0 6h14M0 11h14"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
           </svg>
         </button>
 
@@ -131,7 +157,10 @@ export function AppShell() {
 
         <div className="topbar__sep" />
 
-        <div className="scenario" style={{ alignSelf: 'center', paddingLeft: '14px' }}>
+        <div
+          className="scenario"
+          style={{ alignSelf: 'center', paddingLeft: '14px' }}
+        >
           <button
             ref={btnRef}
             type="button"
@@ -146,7 +175,8 @@ export function AppShell() {
             <span className="scenario__label">
               <span className="kicker">Scenario</span>
               <b>
-                <span>{activeScenario.label}</span> · <span>{activeScenario.date}</span>
+                <span>{activeScenario.label}</span> ·{' '}
+                <span>{activeScenario.date}</span>
               </b>
             </span>
             <svg
@@ -192,10 +222,16 @@ export function AppShell() {
             className="chip chip--sim"
             title="All values in this prototype are simulated sample data, not measurements."
           >
-            <span className="dot" style={{ background: 'var(--color-olive)' }} />
+            <span
+              className="dot"
+              style={{ background: 'var(--color-olive)' }}
+            />
             Simulated scenario
           </span>
-          <span className="mono" style={{ fontSize: '10px', color: 'var(--ink-3)' }}>
+          <span
+            className="mono"
+            style={{ fontSize: '10px', color: 'var(--ink-3)' }}
+          >
             MODEL RUN 09:41 CET
           </span>
           <div className="topbar__sep" />

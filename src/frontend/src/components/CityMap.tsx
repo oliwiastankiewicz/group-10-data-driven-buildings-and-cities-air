@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
 import * as THREE from 'three';
 import {
+  ScenarioMods,
   buildCity,
   derive,
   home,
@@ -26,6 +27,7 @@ export interface CityMapHandle {
 }
 
 interface CityMapProps {
+  mods?: ScenarioMods;
   selectedNodeId: string | null;
   onPickNode: (pick: MapPickEvent | null) => void;
 }
@@ -85,12 +87,12 @@ function canUseWebGL(): boolean {
 }
 
 export const CityMap = forwardRef<CityMapHandle, CityMapProps>(
-  function CityMap({ selectedNodeId, onPickNode }, ref) {
+  function CityMap({ selectedNodeId, onPickNode, mods = {} }, ref) {
     const hostRef = useRef<HTMLDivElement | null>(null);
     const { scenario, hour, threshold, layers } = useAppState();
 
-    const stateRef = useRef({ scenario, hour, threshold, layers, selectedNodeId });
-    stateRef.current = { scenario, hour, threshold, layers, selectedNodeId };
+    const stateRef = useRef({ scenario, hour, threshold, layers, selectedNodeId, mods });
+    stateRef.current = { scenario, hour, threshold, layers, selectedNodeId, mods };
 
     const onPickRef = useRef(onPickNode);
     onPickRef.current = onPickNode;
@@ -112,7 +114,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(
 
     useEffect(() => {
       refreshFnRef.current();
-    }, [scenario, hour, threshold]);
+    }, [mods.air, mods.node, mods.route, mods.sample, scenario, hour, threshold]);
 
     useEffect(() => {
       syncLayersFnRef.current();
@@ -377,7 +379,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(
         const initDerived = derive(
           stateRef.current.scenario,
           stateRef.current.hour,
-          stateRef.current.threshold
+          stateRef.current.threshold,
+          stateRef.current.mods
         );
 
         initDerived.nodes.forEach((n) => {
@@ -464,7 +467,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(
 
         const refreshScene = () => {
           const s = stateRef.current;
-          const d = derive(s.scenario, s.hour, s.threshold);
+          const d = derive(s.scenario, s.hour, s.threshold, s.mods);
           const og = ovCanvas.getContext('2d');
 
           if (og) {
@@ -730,7 +733,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(
           );
 
           const st = stateRef.current;
-          const d = derive(st.scenario, st.hour, st.threshold);
+          const d = derive(st.scenario, st.hour, st.threshold, st.mods);
 
           if (st.layers.thermal) {
             const cols = 40;

@@ -1309,3 +1309,40 @@ textarea.input { height: auto; padding: 8px 9px; resize: vertical; min-height: 6
   background: var(--color-surface);
 }
 .delta__bar i { display: block; height: 100%; width: 0; background: var(--color-secondary); transition: width 0.3s ease; }
+
+/* Analysis routes share the editorial shell and responsive panel layout. */
+.hour-profile { margin: 10px 0; font-size: 11px; color: var(--color-primary); }
+.hour-profile > span { display: block; margin-bottom: 5px; }
+.hour-profile svg { display: block; width: 100%; height: 22px; }
+.hour-profile rect { cursor: pointer; }
+.hour-profile rect:focus { outline: none; stroke: #193F3B; stroke-width: 3; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 12px; }
+.data-table th { font-weight: 500; text-align: left; color: var(--ink-3); }
+.data-table td, .data-table th { padding: 9px 5px; border-bottom: 1px solid var(--color-border); }
+.text-button { border: 0; padding: 0; background: none; color: var(--color-primary); text-align: left; cursor: pointer; }
+.text-button[aria-pressed="true"] { text-decoration: underline; font-weight: 600; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.preference { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0; font-size: 13px; }
+.preference input { accent-color: var(--color-primary); }
+.panel select, .settings-card select { max-width: 100%; padding: 8px; border: 1px solid var(--color-border); background: var(--color-canvas); color: var(--color-primary); }
+.panel > .psec p { line-height: 1.5; }
+.network-canvas { flex: 1; min-height: 300px; display: flex; flex-direction: column; padding: 22px; }
+.network-canvas > svg { width: 100%; flex: 1; min-height: 0; }
+.network-canvas g[role="button"] { cursor: pointer; }
+.network-canvas g[role="button"]:focus polyline { stroke-width: 10; }
+.planning-stage { overflow-y: auto; }
+.planning-stage .stage__canvas { min-height: 300px; }
+.settings-grid { max-width: 1100px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 24px; }
+.settings-card { border: 1px solid var(--color-border); padding: 24px; background: var(--color-canvas); }
+.settings-card h2 { font-size: 24px; font-weight: 500; margin: 12px 0 20px; }
+.settings-card p { line-height: 1.7; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 760px) {
+  .settings-grid { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .network-canvas { min-height: 320px; padding: 8px; }
+}
+
+@media (max-width: 900px) {
+  .workspace--headed { grid-template-rows: auto auto auto; }
+  .workspace--headed > .stage { min-height: 620px; }
+  .workspace--headed > .planning-stage { min-height: 840px; }
+}

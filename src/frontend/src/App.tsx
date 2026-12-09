@@ -1,7 +1,10 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { OverviewPage } from './pages/OverviewPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { ThermalPage } from './pages/ThermalPage';
+import { ConnectivityPage } from './pages/ConnectivityPage';
+import { PlanningPage } from './pages/PlanningPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { AppProvider } from './state/AppContext';
 
 export default function App() {
@@ -10,22 +13,10 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<OverviewPage />} />
-          <Route
-            path="/thermal"
-            element={<PlaceholderPage title="Thermal analysis" ticketNumber={2} />}
-          />
-          <Route
-            path="/connectivity"
-            element={<PlaceholderPage title="Connectivity" ticketNumber={3} />}
-          />
-          <Route
-            path="/planning"
-            element={<PlaceholderPage title="Interventions" ticketNumber={4} />}
-          />
-          <Route
-            path="/settings"
-            element={<PlaceholderPage title="Settings & data" ticketNumber={5} />}
-          />
+          <Route path="/thermal" element={<ThermalPage />} />
+          <Route path="/connectivity" element={<ConnectivityPage />} />
+          <Route path="/planning" element={<PlanningPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Routes>
     </AppProvider>

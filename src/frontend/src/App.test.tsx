@@ -27,6 +27,7 @@ describe('cityData model', () => {
     expect(connectedHours('typical', 32.0)).toBeGreaterThan(
       connectedHours('heatwave', 32.0)
     );
+    expect(connectedHours('typical', 36)).toBeLessThanOrEqual(15);
     expect(dayProfile('heatwave', 32.0)).toHaveLength(25);
     expect(tempColor(22)).toBe('rgb(54,126,155)');
     expect(tempColor(40)).toBe('rgb(198,91,75)');

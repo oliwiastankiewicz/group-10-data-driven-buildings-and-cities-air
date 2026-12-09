@@ -8,7 +8,8 @@ import React, {
 } from 'react';
 import { defaultThreshold } from '../data/cityData';
 
-export type LayerName = 'thermal' | 'buildings' | 'routes' | 'nodes' | 'barriers';
+export type LayerName =
+  'thermal' | 'buildings' | 'routes' | 'nodes' | 'barriers';
 
 export type LayerState = Record<LayerName, boolean>;
 
@@ -17,6 +18,12 @@ interface AppContextValue {
   hour: number;
   threshold: number;
   layers: LayerState;
+  unit: 'C' | 'F';
+  setUnit: (unit: 'C' | 'F') => void;
+  temperature: (c: number) => string;
+  resetState: () => void;
+  activeInterventions: string[];
+  setActiveInterventions: (ids: string[]) => void;
   toastMessage: string | null;
   setScenario: (id: string) => void;
   setHour: (h: number) => void;
@@ -73,6 +80,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const stored = readStorage('oc.threshold');
     return stored !== null ? parseFloat(stored) : defaultThreshold;
   });
+
+  const [unit, setUnitState] = useState<'C' | 'F'>(() =>
+    readStorage('oc.unit') === 'F' ? 'F' : 'C'
+  );
+  const [activeInterventions, setActiveInterventions] = useState<string[]>([]);
+  const setUnit = (value: 'C' | 'F') => {
+    setUnitState(value);
+    writeStorage('oc.unit', value);
+  };
+  const temperature = (c: number) =>
+    (unit === 'F' ? (c * 9) / 5 + 32 : c).toFixed(1);
+  const resetState = () => {
+    setScenario('heatwave');
+    setHour(15);
+    setThreshold(defaultThreshold);
+    setUnit('C');
+    setActiveInterventions([]);
+    setLayers({
+      thermal: true,
+      buildings: true,
+      routes: true,
+      nodes: true,
+      barriers: true
+    });
+  };
 
   const [layers, setLayers] = useState<LayerState>({
     thermal: true,
@@ -134,6 +166,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider
       value={{
+        unit,
+        setUnit,
+        temperature,
+        resetState,
+        activeInterventions,
+        setActiveInterventions,
         scenario,
         hour,
         threshold,
