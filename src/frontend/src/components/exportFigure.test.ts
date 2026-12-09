@@ -50,9 +50,9 @@ it('exports the active Before or After analysis in every mode', () => {
     const before = buildFigure({ ...common, mode, comparison: 'before' });
     const after = buildFigure({ ...common, mode, comparison: 'after' });
     expect(before).toContain('Comparison: Before');
-    expect(before).toContain('Air 36.4 °C');
+    expect(before).toContain('Air 36.4 °C · Usable 27%');
     expect(after).toContain('Comparison: After');
-    expect(after).toContain('Air 35.3 °C');
+    expect(after).toContain('Air 35.3 °C · Usable 70%');
     const parse = (s: string) =>
       new DOMParser().parseFromString(s, 'image/svg+xml');
     if (mode === 'connectivity') {

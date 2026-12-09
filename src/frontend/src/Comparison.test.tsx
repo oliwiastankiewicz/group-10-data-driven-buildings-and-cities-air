@@ -24,7 +24,7 @@ it('shares a selected intervention across views and compares baseline without re
   );
   await user.click(screen.getByRole('tab', { name: 'Thermal' }));
   expect(screen.getByText('35.3 °C', { selector: 'dd' })).toBeInTheDocument();
-  expect(screen.getByText('80%', { selector: 'dd' })).toBeInTheDocument();
+  expect(screen.getByText('70%', { selector: 'dd' })).toBeInTheDocument();
   await user.selectOptions(screen.getByLabelText('Cooling location'), 'n01');
   expect(screen.getByText('29.8 °C · Usable')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Before' }));
@@ -38,11 +38,21 @@ it('shares a selected intervention across views and compares baseline without re
   expect(
     within(screen.getByRole('tabpanel')).getByText('5 / 5')
   ).toBeInTheDocument();
-  expect(screen.getByText(/620 m · 26.4 °C/)).toBeInTheDocument();
-  await user.click(screen.getByText('Details', {selector:'summary'}));
-  expect(screen.getByRole('button', {name:'Home → Piazza → Park 15:00: usable'})).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText('Corridor'), 'r2');
+  expect(screen.getByText(/1,480 m · 29.0 °C/)).toBeInTheDocument();
+  await user.click(screen.getByText('Details', { selector: 'summary' }));
+  expect(
+    screen.getByRole('button', { name: 'Home → Piazza → Park 15:00: usable' })
+  ).toBeInTheDocument();
   expect(map.querySelector('canvas')).toBe(canvas);
   await user.click(screen.getByRole('tab', { name: 'Interventions' }));
+  await user.click(screen.getByText('Details', { selector: 'summary' }));
+  expect(
+    screen.getByRole('button', { name: 'Baseline 15:00: above threshold' })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'With selection 15:00: usable' })
+  ).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Clear' }));
   expect(
     screen.queryByRole('button', { name: 'Before' })

@@ -330,7 +330,7 @@ export function ModePanel({
             <HourStrip
               label="Baseline"
               values={Array.from({ length: 24 }, (_, h) =>
-                chainCredit(scenario, h, threshold, mods)
+                chainCredit(scenario, h, threshold)
               )}
             />
             <HourStrip
