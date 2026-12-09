@@ -580,3 +580,9 @@ export function kindLabel(kind: string): string {
 }
 
 export const defaultThreshold = 32.0;
+
+export type Comparison = 'before' | 'after';
+
+export function comparisonMods(activeIds: string[], comparison: Comparison): ScenarioMods {
+  return comparison === 'after' ? modsFor(activeIds) : {};
+}

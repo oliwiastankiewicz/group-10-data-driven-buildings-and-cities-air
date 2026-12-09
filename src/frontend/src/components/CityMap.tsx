@@ -535,7 +535,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
               if (area) off = area.type === 'park' ? -5.0 : 0.7;
               else if (onStreet(wx, wz)) off = 1.6;
               else off = 0.3;
-              og.fillStyle = tempColor(d.air + off + n * 0.9);
+              og.fillStyle = tempColor(d.air + off + n * 0.9 + (s.mods.sample ?? 0));
               og.fillRect(x, y, 2, 2);
             }
           }
@@ -809,7 +809,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
                   ? 1.6
                   : 0.3;
               g.globalAlpha = 0.5;
-              g.fillStyle = tempColor(d.air + off + n * 0.8);
+              g.fillStyle = tempColor(d.air + off + n * 0.8 + (st.mods.sample ?? 0));
               g.fillRect(
                 X(WORLD.x0 + (c / cols) * 124),
                 Y(WORLD.z0 + (r / rows) * 102),

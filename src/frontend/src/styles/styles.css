@@ -166,3 +166,12 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
   .toolbar-actions > button > span, .export-control > span { display: none; }
   .utility-icon { display: block; }
 }
+.comparison-control { display: flex; gap: 0; }
+.comparison-control button { border-radius: 0; padding: 6px 9px; }
+.comparison-control button:first-child { border-radius: 5px 0 0 5px; }
+.comparison-control button:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
+.comparison-control button[aria-pressed='true'] { background: #e7ece7; color: #263d30; }
+.comparison-deltas { font-size: 11px; color: #53665a; line-height: 1.6; margin: 14px 0; }
+@media (max-width: 1300px) { .workspace-brand span { display: none; } .workspace-toolbar { gap: 8px; padding: 0 12px; } .workspace-brand { margin-right: 0; } }
+@media (max-width: 960px) { .map-workspace { --toolbar-height: 104px; } .workspace-toolbar { flex-wrap: wrap; align-content: center; } .mode-tabs { order: 5; flex: 1; width: auto; } .comparison-control { order: 6; } }
+@media (max-width: 600px) { .mode-tabs { width: auto; } .comparison-control button { padding: 6px; font-size: 11px; } }

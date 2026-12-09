@@ -9,8 +9,11 @@ interface TimelineProps {
 
 const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
-export function Timeline({ caption = 'Local time · CET', showPlay = true }: TimelineProps) {
-  const { scenario, hour, setHour } = useAppState();
+export function Timeline({
+  caption = 'Local time · CET',
+  showPlay = true
+}: TimelineProps) {
+  const { scenario, hour, setHour, activeMods } = useAppState();
   const scn = getScenario(scenario);
 
   const [playing, setPlaying] = useState(false);
@@ -125,7 +128,9 @@ export function Timeline({ caption = 'Local time · CET', showPlay = true }: Tim
             <i
               key={h}
               style={{
-                background: tempColor((scn.curve[h] + scn.curve[h + 1]) / 2),
+                background: tempColor(
+                  (scn.curve[h] + scn.curve[h + 1]) / 2 + (activeMods.air ?? 0)
+                ),
                 opacity: 0.72
               }}
             />

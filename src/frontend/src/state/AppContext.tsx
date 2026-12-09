@@ -5,7 +5,12 @@ import React, {
   useEffect,
   useState
 } from 'react';
-import { defaultThreshold } from '../data/cityData';
+import {
+  comparisonMods,
+  Comparison,
+  ScenarioMods,
+  defaultThreshold
+} from '../data/cityData';
 
 export type LayerName =
   'thermal' | 'buildings' | 'routes' | 'nodes' | 'barriers';
@@ -22,6 +27,9 @@ interface AppContextValue {
   setUnit: (unit: 'C' | 'F') => void;
   temperature: (c: number) => string;
   resetState: () => void;
+  comparison: Comparison;
+  setComparison: (value: Comparison) => void;
+  activeMods: ScenarioMods;
   activeInterventions: string[];
   setActiveInterventions: (ids: string[]) => void;
   setScenario: (id: string) => void;
@@ -82,7 +90,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [unit, setUnitState] = useState<'C' | 'F'>(() =>
     readStorage('oc.unit') === 'F' ? 'F' : 'C'
   );
-  const [activeInterventions, setActiveInterventions] = useState<string[]>([]);
+  const [activeInterventions, setActiveInterventionsState] = useState<string[]>(
+    []
+  );
+  const [comparison, setComparison] = useState<Comparison>('before');
+  const activeMods = comparisonMods(activeInterventions, comparison);
+  const setActiveInterventions = (ids: string[]) => {
+    setActiveInterventionsState(ids);
+    if (!ids.length) setComparison('before');
+    else if (!activeInterventions.length) setComparison('after');
+  };
   const setUnit = (value: 'C' | 'F') => {
     setUnitState(value);
     writeStorage('oc.unit', value);
@@ -147,6 +164,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setUnit,
         temperature,
         resetState,
+        comparison,
+        setComparison,
+        activeMods,
         activeInterventions,
         setActiveInterventions,
         scenario,

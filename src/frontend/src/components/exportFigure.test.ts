@@ -37,3 +37,41 @@ it('exports the active mode from state even with the Details panel collapsed', (
       .querySelectorAll('polyline')
   ).toHaveLength(2);
 });
+
+it('exports the active Before or After analysis in every mode', () => {
+  const common = {
+    scenario: 'heatwave',
+    hour: 15,
+    threshold: 32,
+    unit: 'C' as const,
+    activeInterventions: ['shade', 'trees', 'link', 'refuge']
+  };
+  for (const mode of ['thermal', 'connectivity', 'interventions'] as const) {
+    const before = buildFigure({ ...common, mode, comparison: 'before' });
+    const after = buildFigure({ ...common, mode, comparison: 'after' });
+    expect(before).toContain('Comparison: Before');
+    expect(before).toContain('Air 36.4 °C');
+    expect(after).toContain('Comparison: After');
+    expect(after).toContain('Air 35.3 °C');
+    const parse = (s: string) =>
+      new DOMParser().parseFromString(s, 'image/svg+xml');
+    if (mode === 'connectivity') {
+      expect(
+        parse(before).querySelectorAll('polyline')[1].getAttribute('stroke')
+      ).toBe('#c65b4b');
+      expect(
+        parse(after).querySelectorAll('polyline')[1].getAttribute('stroke')
+      ).toBe('#378b75');
+    } else {
+      expect(
+        parse(before)
+          .querySelector('polyline[aria-current="true"]')!
+          .getAttribute('points')
+      ).not.toBe(
+        parse(after)
+          .querySelector('polyline[aria-current="true"]')!
+          .getAttribute('points')
+      );
+    }
+  }
+});

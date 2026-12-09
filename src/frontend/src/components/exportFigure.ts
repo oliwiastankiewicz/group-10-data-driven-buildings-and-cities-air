@@ -5,12 +5,15 @@ import {
   getScenario,
   interventions,
   modsFor,
+  comparisonMods,
+  Comparison,
   nodes
 } from '../data/cityData';
 import { hourLabel } from '../state/AppContext';
 import type { AnalysisMode } from './Workspace';
 
 export interface FigureOptions {
+  comparison?: Comparison;
   mode: AnalysisMode;
   scenario: string;
   hour: number;
@@ -57,9 +60,18 @@ export function buildFigure(options: FigureOptions): string {
     24,
     52
   );
-  label('Sample data — no live measurements', 24, 72, 10);
-  const mods = mode === 'interventions' ? modsFor(activeInterventions) : {};
+  const comparison = activeInterventions.length
+    ? (options.comparison ?? 'after')
+    : 'before';
+  const mods = comparisonMods(activeInterventions, comparison);
   const d = derive(scenario, hour, threshold, mods);
+  label(
+    `Comparison: ${comparison === 'before' ? 'Before' : 'After'} · Air ${temperature(d.air)} · Usable ${Math.round(d.usableShare * 100)}%`,
+    24,
+    72,
+    11
+  );
+  label('Sample data — no live measurements', 24, 90, 9);
   if (mode === 'connectivity') {
     const point = (x: number, z: number) =>
       `${45 + (x + 62) * 4.4},${92 + (z + 50) * 2.5}`;
@@ -101,18 +113,24 @@ export function buildFigure(options: FigureOptions): string {
         ? [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
             name: n.name,
             color: ['#c65b4b', '#378b75', '#367e9b'][i],
-            values: getScenario(scenario).curve.map((t) => t + n.shade)
+            values: getScenario(scenario).curve.map(
+              (t) => t + n.shade + (mods.air ?? 0) + (mods.node ?? 0)
+            )
           }))
         : [
             {
-              name: 'Baseline',
+              name: 'Before',
               color: '#c65b4b',
               values: dayProfile(scenario, threshold).map((p) => p.air)
             },
             {
-              name: 'With selection',
+              name: 'After',
               color: '#378b75',
-              values: dayProfile(scenario, threshold, mods).map((p) => p.air)
+              values: dayProfile(
+                scenario,
+                threshold,
+                modsFor(activeInterventions)
+              ).map((p) => p.air)
             }
           ];
     const y = (t: number) => 350 - ((t - 14) / 30) * 240;
@@ -138,7 +156,14 @@ export function buildFigure(options: FigureOptions): string {
           .join(' '),
         fill: 'none',
         stroke: s.color,
-        'stroke-width': 2
+        'stroke-width':
+          mode === 'interventions' && s.name.toLowerCase() !== comparison
+            ? 1
+            : 2,
+        'aria-label': s.name,
+        'aria-current': String(
+          mode !== 'interventions' || s.name.toLowerCase() === comparison
+        )
       });
       add('rect', {
         x: 24 + i * 205,
@@ -182,7 +207,7 @@ export function downloadFigure(options: FigureOptions): void {
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = `open-city_${options.mode}_${hourLabel(options.hour).replace(':', '')}.svg`;
+  link.download = `open-city_${options.mode}_${options.comparison ?? (options.activeInterventions.length ? 'after' : 'before')}_${hourLabel(options.hour).replace(':', '')}.svg`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
