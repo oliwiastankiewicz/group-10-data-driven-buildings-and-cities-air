@@ -69,7 +69,6 @@ export function Workspace() {
     resetState
   } = useAppState();
   const mods = mode === 'interventions' ? modsFor(activeInterventions) : {};
-  const selectionKind = pickedKind ?? (mode === 'connectivity' ? 'route' : null);
   useEffect(() => {
     if (layerPath.current === pathname) return;
     layerPath.current = pathname;
@@ -119,6 +118,8 @@ export function Workspace() {
     mapRef.current?.setMode('2d');
     mapRef.current?.reset();
   };
+  const selectionKind = pickedKind ?? (mode === 'connectivity' ? 'route' : null);
+
   return (
     <main className="map-workspace" data-panel-open={panelOpen}>
       <header className="workspace-toolbar">

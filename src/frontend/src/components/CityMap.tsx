@@ -904,26 +904,29 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         }
 
         if (st.layers.routes) {
-          d.routes.forEach((rt) => {
-            if (rt.passable && !st.showOpenRoutes) return;
-            if (!rt.passable && !st.layers.barriers) return;
-            g.strokeStyle = rt.passable ? PALETTE.route : PALETTE.barrier;
-            g.lineWidth = rt.passable ? 3.4 : 1.6;
+          const visibleRoutes = d.routes.filter((route) =>
+            route.passable ? st.showOpenRoutes : st.layers.barriers
+          );
+          const selected = visibleRoutes.find(
+            (route) => route.id === st.selectedRouteId
+          );
+          const drawRoute = (route: (typeof visibleRoutes)[number]) => {
             g.beginPath();
-            rt.path.forEach((p, i) => {
+            route.path.forEach((p, i) => {
               if (i) g.lineTo(X(p[0]), Y(p[1]));
               else g.moveTo(X(p[0]), Y(p[1]));
             });
-            if (st.selectedRouteId === rt.id) {
-              const color = g.strokeStyle;
+            if (route === selected) {
               g.strokeStyle = PALETTE.ink;
               g.lineWidth = 7;
               g.stroke();
-              g.strokeStyle = color;
-              g.lineWidth = 3.4;
             }
+            g.strokeStyle = route.passable ? PALETTE.route : PALETTE.barrier;
+            g.lineWidth = route === selected || route.passable ? 3.4 : 1.6;
             g.stroke();
-          });
+          };
+          visibleRoutes.filter((route) => route !== selected).forEach(drawRoute);
+          if (selected) drawRoute(selected);
         }
 
         if (st.layers.nodes) {
