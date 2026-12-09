@@ -56,6 +56,8 @@ it('exports the active Before or After analysis in every mode', () => {
     const parse = (s: string) =>
       new DOMParser().parseFromString(s, 'image/svg+xml');
     if (mode === 'connectivity') {
+      expect(before).toContain('8.8 connected hours');
+      expect(after).toContain('15.0 connected hours');
       expect(
         parse(before).querySelectorAll('polyline')[1].getAttribute('stroke')
       ).toBe('#c65b4b');

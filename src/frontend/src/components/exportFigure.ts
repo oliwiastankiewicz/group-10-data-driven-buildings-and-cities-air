@@ -103,7 +103,7 @@ export function buildFigure(options: FigureOptions): string {
     });
     label('Solid: open route · Dashed: heat barrier', 24, 390, 11);
     label(
-      `${d.passableRoutes}/${d.routes.length} routes open · ${connectedHours(scenario, threshold).toFixed(1)} connected hours`,
+      `${d.passableRoutes}/${d.routes.length} routes open · ${connectedHours(scenario, threshold, mods).toFixed(1)} connected hours`,
       24,
       420
     );
