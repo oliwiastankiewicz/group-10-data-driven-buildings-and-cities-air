@@ -217,22 +217,27 @@ def chat(user_message):
 # CHATBOT LOOP
 # ==========================================
 
-print("\nWelcome to ShadePath!")
-print("Ask me about outdoor comfort, cool routes,")
-print("or urban planning interventions.")
-print("Type 'exit' to quit.\n")
 
-while True:
+def chatbot():
+    print("\nWelcome to ShadePath!")
+    print("Ask me about outdoor comfort, cool routes,")
+    print("or urban planning interventions.")
+    print("Type 'exit' to quit.\n")
 
-    message = input("You: ")
+    while True:
+        message = input("You: ")
 
-    if message.lower() == "exit":
-        print("ShadePath: See you next time!")
-        break
+        if message.lower().strip() == "exit":
+            print("ShadePath: See you next time!")
+            break
 
-    try:
-        answer = chat(message)
-        print("\nShadePath:", answer, "\n")
+        try:
+            answer = chat(message)
+            print("\nShadePath:", answer, "\n")
 
-    except Exception as e:
-        print("Error:", e)
+        except Exception as e:
+            print("Error:", e)
+
+
+if __name__ == "__main__":
+    chatbot()
