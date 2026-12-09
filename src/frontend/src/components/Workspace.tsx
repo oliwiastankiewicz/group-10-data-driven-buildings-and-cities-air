@@ -4,7 +4,7 @@ import { CityMap, CityMapHandle } from './CityMap';
 import { downloadFigure } from './exportFigure';
 import { ModePanel } from './ModePanel';
 import { Timeline } from './Timeline';
-import { modsFor, scenarios } from '../data/cityData';
+import { scenarios } from '../data/cityData';
 import { LayerState, useAppState } from '../state/AppContext';
 
 export type AnalysisMode = 'thermal' | 'connectivity' | 'interventions';
@@ -59,6 +59,9 @@ export function Workspace() {
     setLayers,
     toggleLayer,
     activeInterventions,
+    comparison,
+    setComparison,
+    activeMods,
     unit,
     setUnit,
     threshold,
@@ -66,7 +69,6 @@ export function Workspace() {
     temperature,
     resetState
   } = useAppState();
-  const mods = mode === 'interventions' ? modsFor(activeInterventions) : {};
   useEffect(() => {
     setLayers(defaultLayers(mode));
     setUtility(pathname === '/settings' ? 'settings' : null);
@@ -162,6 +164,23 @@ export function Workspace() {
             ))}
           </select>
         </label>
+        {activeInterventions.length > 0 && (
+          <div
+            className="comparison-control"
+            role="group"
+            aria-label="Intervention comparison"
+          >
+            {(['before', 'after'] as const).map((value) => (
+              <button
+                key={value}
+                aria-pressed={comparison === value}
+                onClick={() => setComparison(value)}
+              >
+                {value === 'before' ? 'Before' : 'After'}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="dimension-control" aria-label="Map dimensions">
           {(['2d', '3d'] as const).map((value) => (
             <button
@@ -295,8 +314,9 @@ export function Workspace() {
                     availability from 07:00 to 22:00.
                   </p>
                   <p>
-                    Interventions are previewed in the Interventions view.
-                    Preferences last for this browser session.
+                    Selected interventions apply across views. Before shows the
+                    baseline; After shows their projected effects. Preferences
+                    last for this browser session.
                   </p>
                 </>
               )}
@@ -315,6 +335,7 @@ export function Workspace() {
               threshold,
               unit,
               activeInterventions,
+              comparison,
               showOpenRoutes: openRoutes,
               showBarriers: layers.barriers
             })
@@ -363,7 +384,7 @@ export function Workspace() {
           onPickNode={(pick) => setSelectedNode(pick?.id ?? null)}
           initialMode="2d"
           on3DAvailable={setSupports3D}
-          mods={mods}
+          mods={activeMods}
           showOpenRoutes={openRoutes}
         />
       </div>

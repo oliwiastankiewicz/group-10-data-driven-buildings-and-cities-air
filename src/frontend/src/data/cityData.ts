@@ -348,7 +348,8 @@ export function derive(
   mods: ScenarioMods = {}
 ): DerivedState {
   const scn = getScenario(scnId);
-  const air = airAt(scn.curve, hour) + (mods.air ?? 0);
+  const baselineAir = airAt(scn.curve, hour);
+  const air = baselineAir + (mods.air ?? 0);
 
   const ns: DerivedNode[] = nodes.map((n) => {
     const t = air + n.shade + (mods.node ?? 0);
@@ -388,7 +389,7 @@ export function derive(
     air,
     nodes: ns,
     routes: rs,
-    usableShare: usabilityShare(air, threshold, mods),
+    usableShare: usabilityShare(baselineAir, threshold, mods),
     accessibleNodes: ns.filter((n) => n.usable).length,
     passableRoutes: rs.filter((r) => r.passable).length,
     barriers: rs.filter((r) => !r.passable).length,
@@ -580,3 +581,9 @@ export function kindLabel(kind: string): string {
 }
 
 export const defaultThreshold = 32.0;
+
+export type Comparison = 'before' | 'after';
+
+export function comparisonMods(activeIds: string[], comparison: Comparison): ScenarioMods {
+  return comparison === 'after' ? modsFor(activeIds) : {};
+}

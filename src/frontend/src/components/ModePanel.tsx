@@ -41,9 +41,12 @@ export function ModePanel({
     activeInterventions: active,
     setActiveInterventions: setActive,
     layers,
-    toggleLayer
+    toggleLayer,
+    activeMods
   } = useAppState();
-  const mods = mode === 'interventions' ? modsFor(active) : {};
+  const mods = activeMods;
+  const projectedMods = modsFor(active);
+  const projected = derive(scenario, hour, threshold, projectedMods);
   const baseline = derive(scenario, hour, threshold);
   const d = derive(scenario, hour, threshold, mods);
   const node = d.nodes.find((n) => n.id === selectedNode);
@@ -52,7 +55,9 @@ export function ModePanel({
   const series = [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
     name: n.name,
     color: ['#C65B4B', '#378B75', '#367E9B'][i],
-    values: getScenario(scenario).curve.map((t) => t + n.shade)
+    values: getScenario(scenario).curve.map(
+      (t) => t + n.shade + (mods.air ?? 0) + (mods.node ?? 0)
+    )
   }));
   const reached = new Set(['Home']);
   for (let i = 0; i < d.nodes.length; i++)
@@ -217,18 +222,24 @@ export function ModePanel({
           <dl className="panel-metrics">
             <Metric
               label="Usable spaces"
-              value={`${baseline.accessibleNodes} → ${d.accessibleNodes}`}
+              value={`${d.accessibleNodes} / ${d.nodes.length}`}
             />
-            <Metric
-              label="Connected hours"
-              value={`${connectedHours(scenario, threshold).toFixed(1)} → ${hours.toFixed(1)}`}
-            />
+            <Metric label="Connected hours" value={`${hours.toFixed(1)} h`} />
           </dl>
           <p className="panel-caption">
-            {Math.round(baseline.usableShare * 100)} →{' '}
             {Math.round(d.usableShare * 100)}% usable public space
           </p>
         </>
+      )}
+      {active.length > 0 && (
+        <p className="comparison-deltas">
+          After − Before:{' '}
+          {mode === 'thermal'
+            ? `${((projected.air - baseline.air) * (unit === 'F' ? 1.8 : 1)).toFixed(1)} °${unit} · +${Math.round(projected.usableShare * 100) - Math.round(baseline.usableShare * 100)} pp usable`
+            : mode === 'connectivity'
+              ? `+${projected.passableRoutes - baseline.passableRoutes} open routes · +${(connectedHours(scenario, threshold, projectedMods) - connectedHours(scenario, threshold)).toFixed(1)} h`
+              : `+${projected.accessibleNodes - baseline.accessibleNodes} spaces · +${(connectedHours(scenario, threshold, projectedMods) - connectedHours(scenario, threshold)).toFixed(1)} h`}
+        </p>
       )}
       <details className="analysis-details">
         <summary>Details</summary>
@@ -283,7 +294,7 @@ export function ModePanel({
             <HourStrip
               label="Home → Piazza → Park"
               values={Array.from({ length: 24 }, (_, h) =>
-                chainCredit(scenario, h, threshold)
+                chainCredit(scenario, h, threshold, mods)
               )}
             />
             <table>
@@ -325,7 +336,7 @@ export function ModePanel({
             <HourStrip
               label="With selection"
               values={Array.from({ length: 24 }, (_, h) =>
-                chainCredit(scenario, h, threshold, mods)
+                chainCredit(scenario, h, threshold, projectedMods)
               )}
             />
             <ProfileChart
@@ -339,7 +350,7 @@ export function ModePanel({
                 {
                   name: 'With selection',
                   color: '#378B75',
-                  values: dayProfile(scenario, threshold, mods).map(
+                  values: dayProfile(scenario, threshold, projectedMods).map(
                     (p) => p.air
                   )
                 }
