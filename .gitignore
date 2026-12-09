@@ -15,6 +15,7 @@ CLAUDE.local.md
 # Environments and caches
 .venv/
 node_modules/
+dist/
 __pycache__/
 .DS_Store
 Thumbs.db
