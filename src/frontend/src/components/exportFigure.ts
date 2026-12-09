@@ -1,82 +1,188 @@
-import { derive, getScenario } from '../data/cityData';
+import {
+  connectedHours,
+  dayProfile,
+  derive,
+  getScenario,
+  interventions,
+  modsFor,
+  nodes
+} from '../data/cityData';
 import { hourLabel } from '../state/AppContext';
+import type { AnalysisMode } from './Workspace';
 
-export function exportFigure(
-  scenario: string,
-  hour: number,
-  threshold: number,
-  unit: 'C' | 'F',
-  route: string
-): void {
-  const source = document.querySelector<SVGSVGElement>(
-    'main .chart svg, main .network-canvas svg'
-  );
+export interface FigureOptions {
+  mode: AnalysisMode;
+  scenario: string;
+  hour: number;
+  threshold: number;
+  unit: 'C' | 'F';
+  activeInterventions: string[];
+  showOpenRoutes?: boolean;
+  showBarriers?: boolean;
+}
+
+// Generate from explicit analysis state: export must not depend on visible panels.
+export function buildFigure(options: FigureOptions): string {
+  const { mode, scenario, hour, threshold, unit, activeInterventions } =
+    options;
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  svg.setAttribute(
-    'viewBox',
-    source
-      ? route === '/connectivity'
-        ? '0 0 640 510'
-        : '0 0 640 250'
-      : '0 0 640 200'
-  );
-  const label = (text: string, y: number) => {
-    const node = document.createElementNS(svg.namespaceURI, 'text');
-    node.setAttribute('x', '16');
-    node.setAttribute('y', String(y));
-    node.setAttribute('fill', '#193F3B');
-    node.setAttribute('font-family', 'monospace');
-    node.setAttribute('font-size', '12');
-    node.textContent = text;
-    svg.appendChild(node);
+  svg.setAttribute('viewBox', '0 0 640 460');
+  const add = (
+    name: string,
+    attrs: Record<string, string | number>,
+    text?: string
+  ) => {
+    const el = document.createElementNS(svg.namespaceURI, name);
+    Object.entries(attrs).forEach(([key, value]) =>
+      el.setAttribute(key, String(value))
+    );
+    if (text) el.textContent = text;
+    svg.appendChild(el);
+    return el;
   };
-  const temp = (c: number) =>
+  const label = (text: string, x: number, y: number, size = 12) =>
+    add(
+      'text',
+      { x, y, fill: '#293d37', 'font-size': size, 'font-family': 'sans-serif' },
+      text
+    );
+  const temperature = (c: number) =>
     `${(unit === 'F' ? (c * 9) / 5 + 32 : c).toFixed(1)} °${unit}`;
-  label(`Open City · ${getScenario(scenario).label} · ${hourLabel(hour)}`, 20);
-  label(`SIMULATED DATA · Comfort threshold ${temp(threshold)}`, 40);
-  if (source) {
-    const copy = source.cloneNode(true) as SVGSVGElement;
-    // SVG downloads do not carry the application's external CSS.
-    const originals = source.querySelectorAll('*');
-    copy.querySelectorAll('*').forEach((el, i) => {
-      const styles = getComputedStyle(originals[i]);
-      for (const prop of [
-        'fill',
-        'stroke',
-        'stroke-width',
-        'stroke-dasharray',
-        'font-size',
-        'font-family'
-      ]) {
-        el.setAttribute(prop, styles.getPropertyValue(prop));
-      }
-      el.removeAttribute('tabindex');
-      el.removeAttribute('role');
+  const title = mode[0].toUpperCase() + mode.slice(1);
+  add('rect', { width: 640, height: 460, fill: '#fff' });
+  add('title', {}, `Open City · ${title}`);
+  label(`Open City / ${title}`, 24, 28, 18);
+  label(
+    `${getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
+    24,
+    52
+  );
+  label('Sample data — no live measurements', 24, 72, 10);
+  const mods = mode === 'interventions' ? modsFor(activeInterventions) : {};
+  const d = derive(scenario, hour, threshold, mods);
+  if (mode === 'connectivity') {
+    const point = (x: number, z: number) =>
+      `${45 + (x + 62) * 4.4},${92 + (z + 50) * 2.5}`;
+    d.routes
+      .filter((r) =>
+        r.passable
+          ? options.showOpenRoutes !== false
+          : options.showBarriers !== false
+      )
+      .forEach((r) => {
+        add('polyline', {
+          points: r.path.map(([x, z]) => point(x, z)).join(' '),
+          fill: 'none',
+          stroke: r.passable ? '#378b75' : '#c65b4b',
+          'stroke-width': 3,
+          'stroke-dasharray': r.passable ? '' : '7 4'
+        });
+      });
+    d.nodes.forEach((n) => {
+      const x = 45 + (n.x + 62) * 4.4,
+        y = 92 + (n.z + 50) * 2.5;
+      add('circle', {
+        cx: x,
+        cy: y,
+        r: 5,
+        fill: n.usable ? '#378b75' : '#c65b4b'
+      });
+      label(n.name, x + 7, y - 7, 9);
     });
-    copy.setAttribute('y', '60');
-    copy.setAttribute('width', '640');
-    copy.setAttribute('height', route === '/connectivity' ? '440' : '180');
-    svg.appendChild(copy);
+    label('Solid: open route · Dashed: heat barrier', 24, 390, 11);
+    label(
+      `${d.passableRoutes}/${d.routes.length} routes open · ${connectedHours(scenario, threshold).toFixed(1)} connected hours`,
+      24,
+      420
+    );
   } else {
-    const d = derive(scenario, hour, threshold);
-    label(
-      `Air ${temp(d.air)} · Usable public realm ${Math.round(d.usableShare * 100)}%`,
-      90
+    const series =
+      mode === 'thermal'
+        ? [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
+            name: n.name,
+            color: ['#c65b4b', '#378b75', '#367e9b'][i],
+            values: getScenario(scenario).curve.map((t) => t + n.shade)
+          }))
+        : [
+            {
+              name: 'Baseline',
+              color: '#c65b4b',
+              values: dayProfile(scenario, threshold).map((p) => p.air)
+            },
+            {
+              name: 'With selection',
+              color: '#378b75',
+              values: dayProfile(scenario, threshold, mods).map((p) => p.air)
+            }
+          ];
+    const y = (t: number) => 350 - ((t - 14) / 30) * 240;
+    [20, 25, 30, 35, 40].forEach((t) => {
+      add('line', { x1: 60, x2: 610, y1: y(t), y2: y(t), stroke: '#e1e6df' });
+      label(temperature(t), 4, y(t) + 3, 10);
+    });
+    [0, 6, 12, 18, 24].forEach((h) =>
+      label(`${String(h).padStart(2, '0')}:00`, 45 + (h / 24) * 550, 374, 10)
     );
-    label(
-      `${d.accessibleNodes} cooling spaces · ${d.passableRoutes} open routes`,
-      120
-    );
+    add('line', {
+      x1: 60,
+      x2: 610,
+      y1: y(threshold),
+      y2: y(threshold),
+      stroke: '#293d37',
+      'stroke-dasharray': '4 3'
+    });
+    series.forEach((s, i) => {
+      add('polyline', {
+        points: s.values
+          .map((t, h) => `${60 + (h / 24) * 550},${y(t)}`)
+          .join(' '),
+        fill: 'none',
+        stroke: s.color,
+        'stroke-width': 2
+      });
+      add('rect', {
+        x: 24 + i * 205,
+        y: 397,
+        width: 8,
+        height: 8,
+        fill: s.color
+      });
+      label(s.name, 38 + i * 205, 405, 10);
+    });
+    add('line', {
+      x1: 60 + (hour / 24) * 550,
+      x2: 60 + (hour / 24) * 550,
+      y1: 100,
+      y2: 350,
+      stroke: '#293d37'
+    });
+    if (mode === 'interventions') {
+      add(
+        'desc',
+        {},
+        interventions
+          .filter((i) => activeInterventions.includes(i.id))
+          .map((i) => i.title)
+          .join('; ') || 'No interventions selected'
+      );
+      label(
+        `${activeInterventions.length} interventions · ${d.accessibleNodes} usable spaces · ${connectedHours(scenario, threshold, mods).toFixed(1)} connected hours`,
+        24,
+        438,
+        11
+      );
+    }
   }
+  return new XMLSerializer().serializeToString(svg);
+}
+
+export function downloadFigure(options: FigureOptions): void {
   const url = URL.createObjectURL(
-    new Blob([new XMLSerializer().serializeToString(svg)], {
-      type: 'image/svg+xml'
-    })
+    new Blob([buildFigure(options)], { type: 'image/svg+xml' })
   );
   const link = document.createElement('a');
   link.href = url;
-  link.download = `open-city_${route.slice(1) || 'overview'}_${hourLabel(hour).replace(':', '')}.svg`;
+  link.download = `open-city_${options.mode}_${hourLabel(options.hour).replace(':', '')}.svg`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

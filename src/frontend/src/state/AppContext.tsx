@@ -3,7 +3,6 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState
 } from 'react';
 import { defaultThreshold } from '../data/cityData';
@@ -18,18 +17,17 @@ interface AppContextValue {
   hour: number;
   threshold: number;
   layers: LayerState;
+  setLayers: (layers: LayerState) => void;
   unit: 'C' | 'F';
   setUnit: (unit: 'C' | 'F') => void;
   temperature: (c: number) => string;
   resetState: () => void;
   activeInterventions: string[];
   setActiveInterventions: (ids: string[]) => void;
-  toastMessage: string | null;
   setScenario: (id: string) => void;
   setHour: (h: number) => void;
   setThreshold: (t: number) => void;
   toggleLayer: (name: LayerName) => void;
-  showToast: (msg: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -114,20 +112,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     barriers: true
   });
 
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimer = useRef<number | null>(null);
-
   useEffect(() => {
     document.documentElement.setAttribute('data-scenario', scenario);
   }, [scenario]);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimer.current !== null) {
-        window.clearTimeout(toastTimer.current);
-      }
-    };
-  }, []);
 
   const setScenario = useCallback((id: string) => {
     setScenarioState(id);
@@ -153,16 +140,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
-    if (toastTimer.current !== null) {
-      window.clearTimeout(toastTimer.current);
-    }
-    toastTimer.current = window.setTimeout(() => {
-      setToastMessage(null);
-    }, 2600);
-  }, []);
-
   return (
     <AppContext.Provider
       value={{
@@ -176,12 +153,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         hour,
         threshold,
         layers,
-        toastMessage,
+        setLayers,
         setScenario,
         setHour,
         setThreshold,
-        toggleLayer,
-        showToast
+        toggleLayer
       }}
     >
       {children}

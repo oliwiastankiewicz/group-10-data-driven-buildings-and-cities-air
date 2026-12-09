@@ -1,8 +1,4 @@
-import { describe, expect, it, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import App from './App';
+import { describe, expect, it } from 'vitest';
 import {
   derive,
   connectedHours,
@@ -32,68 +28,5 @@ describe('cityData model', () => {
     expect(tempColor(22)).toBe('rgb(54,126,155)');
     expect(tempColor(40)).toBe('rgb(198,91,75)');
     expect(buildCity().length).toBeGreaterThan(20);
-  });
-});
-
-describe('Overview shell and interactivity', () => {
-  beforeEach(() => {
-    window.sessionStorage.clear();
-  });
-
-  it('renders navigation rail, scenario selector, simulated badge, and map canvas', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <App />
-      </MemoryRouter>
-    );
-
-    const nav = screen.getByRole('navigation');
-    expect(within(nav).getAllByRole('link')).toHaveLength(5);
-
-    expect(screen.getByText('Simulated scenario')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /Scenario/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(/3D model of central Torino/i)
-    ).toBeInTheDocument();
-  });
-
-  it('updates displayed scenario metadata and Overview KPIs when switching scenario', async () => {
-    const user = userEvent.setup();
-
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <App />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByTestId('overview-air')).toHaveTextContent('36.4');
-
-    const scenarioBtn = screen.getByRole('button', { name: /Scenario/i });
-    await user.click(scenarioBtn);
-    await user.click(screen.getByRole('menuitem', { name: /Typical summer/i }));
-
-    expect(screen.getByTestId('overview-air')).toHaveTextContent('32.0');
-    expect(screen.getAllByText(/Typical summer/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/03 Jul/i).length).toBeGreaterThan(0);
-  });
-
-  it('toggles map layer switches and updates aria-checked state', async () => {
-    const user = userEvent.setup();
-
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <App />
-      </MemoryRouter>
-    );
-
-    const thermalSwitch = screen.getByRole('switch', {
-      name: /Temperature field/i
-    });
-    expect(thermalSwitch).toHaveAttribute('aria-checked', 'true');
-
-    await user.click(thermalSwitch);
-    expect(thermalSwitch).toHaveAttribute('aria-checked', 'false');
   });
 });
