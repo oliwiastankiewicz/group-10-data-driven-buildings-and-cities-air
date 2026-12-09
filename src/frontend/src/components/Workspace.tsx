@@ -50,6 +50,7 @@ export function Workspace() {
   const mapRef = useRef<CityMapHandle>(null);
   const utilitiesRef = useRef<HTMLDivElement>(null);
   const utilityButton = useRef<HTMLButtonElement | null>(null);
+  const [pickedKind, setPickedKind] = useState<'node' | 'route' | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const {
     scenario,
@@ -69,6 +70,7 @@ export function Workspace() {
   const mods = mode === 'interventions' ? modsFor(activeInterventions) : {};
   useEffect(() => {
     setLayers(defaultLayers(mode));
+    setPickedKind(null);
     setUtility(pathname === '/settings' ? 'settings' : null);
     document.title = `Open City · ${MODES.find((m) => m[0] === mode)![1]}`;
   }, [mode, pathname, setLayers]);
@@ -101,6 +103,7 @@ export function Workspace() {
     resetState();
     setLayers(defaultLayers(mode));
     setSelectedNode(null);
+    setPickedKind(null);
     setSelectedRoute('r1');
     setOpenRoutes(true);
     setDimension('2d');
@@ -359,8 +362,20 @@ export function Workspace() {
       <div className="workspace-map">
         <CityMap
           ref={mapRef}
-          selectedNodeId={selectedNode}
-          onPickNode={(pick) => setSelectedNode(pick?.id ?? null)}
+          selectedNodeId={pickedKind === 'route' ? null : selectedNode}
+          selectedRouteId={pickedKind === 'node' ? null : selectedRoute}
+          onPickRoute={(id) => {
+            setSelectedRoute(id);
+            setPickedKind('route');
+            setPanelOpen(true);
+          }}
+          onPickNode={(pick) => {
+            if (pick) {
+              setSelectedNode(pick.id);
+              setPickedKind('node');
+              setPanelOpen(true);
+            }
+          }}
           initialMode="2d"
           on3DAvailable={setSupports3D}
           mods={mods}
@@ -381,9 +396,16 @@ export function Workspace() {
           key={mode}
           mode={mode}
           selectedNode={selectedNode}
-          selectNode={setSelectedNode}
+          selectNode={(id) => {
+            setSelectedNode(id);
+            setPickedKind('node');
+          }}
           selectedRoute={selectedRoute}
-          selectRoute={setSelectedRoute}
+          selectRoute={(id) => {
+            setSelectedRoute(id);
+            setPickedKind('route');
+          }}
+          pickedKind={pickedKind}
           openRoutes={openRoutes}
           setOpenRoutes={setOpenRoutes}
         />

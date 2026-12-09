@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
+import { pickMapFeature } from './mapPicking';
 import * as THREE from 'three';
 import {
   ScenarioMods,
@@ -27,6 +28,8 @@ export interface CityMapHandle {
 }
 
 interface CityMapProps {
+  selectedRouteId?: string | null;
+  onPickRoute?: (id: string) => void;
   on3DAvailable?: (available: boolean) => void;
   showOpenRoutes?: boolean;
   initialMode?: '2d' | '3d';
@@ -93,6 +96,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
   {
     selectedNodeId,
     onPickNode,
+    selectedRouteId = null,
+    onPickRoute,
     mods = {},
     initialMode = '3d',
     showOpenRoutes = true,
@@ -109,6 +114,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
     threshold,
     layers,
     selectedNodeId,
+    selectedRouteId,
     mods,
     showOpenRoutes
   });
@@ -118,10 +124,13 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
     threshold,
     layers,
     selectedNodeId,
+    selectedRouteId,
     mods,
     showOpenRoutes
   };
 
+  const routePickRef = useRef(onPickRoute);
+  routePickRef.current = onPickRoute;
   const onPickRef = useRef(onPickNode);
   onPickRef.current = onPickNode;
 
@@ -147,6 +156,10 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
   useEffect(() => {
     syncLayersFnRef.current();
   }, [layers, showOpenRoutes]);
+
+  useEffect(() => {
+    refreshFnRef.current();
+  }, [selectedNodeId, selectedRouteId]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -395,6 +408,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         id: string;
         mesh: THREE.Mesh;
         mat: THREE.MeshBasicMaterial;
+        outline: THREE.Mesh;
+        points: THREE.Vector3[];
       }> = [];
 
       routes.forEach((rt) => {
@@ -406,10 +421,31 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           0.05
         );
         const geo = new THREE.TubeGeometry(curve, 64, 0.36, 8, false);
-        const mat = new THREE.MeshBasicMaterial({ color: PALETTE.route });
+        const mat = new THREE.MeshBasicMaterial({
+          color: PALETTE.route,
+          depthTest: false,
+          depthWrite: false
+        });
         const mesh = new THREE.Mesh(geo, mat);
-        routeGroup.add(mesh);
-        routeMeshes.push({ id: rt.id, mesh, mat });
+        const outline = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 64, 0.65, 8, false),
+          new THREE.MeshBasicMaterial({
+            color: PALETTE.ink,
+            depthTest: false,
+            depthWrite: false
+          })
+        );
+        mesh.renderOrder = 6;
+        outline.renderOrder = 5;
+        outline.visible = false;
+        routeGroup.add(outline, mesh);
+        routeMeshes.push({
+          id: rt.id,
+          mesh,
+          mat,
+          outline,
+          points: curve.getPoints(64)
+        });
       });
 
       const nodeMeshes: Record<
@@ -418,7 +454,6 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           ring: THREE.Mesh;
           dot: THREE.Mesh;
           pulse: THREE.Mesh;
-          hit: THREE.Mesh;
         }
       > = {};
 
@@ -472,15 +507,16 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         pulse.position.y = 0.03;
         g.add(pulse);
 
-        const hit = new THREE.Mesh(
-          new THREE.CylinderGeometry(2.6, 2.6, 2, 12),
-          new THREE.MeshBasicMaterial({ visible: false })
-        );
-        hit.userData = { nodeId: n.id };
-        g.add(hit);
-
+        g.traverse((object) => {
+          if (object instanceof THREE.Mesh) {
+            object.renderOrder = 10;
+            const material = object.material as THREE.MeshBasicMaterial;
+            material.depthTest = false;
+            material.depthWrite = false;
+          }
+        });
         nodeGroup.add(g);
-        nodeMeshes[n.id] = { ring, dot, pulse, hit };
+        nodeMeshes[n.id] = { ring, dot, pulse };
       });
 
       const homeGroup = new THREE.Group();
@@ -558,6 +594,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           rm.mesh.visible = passable
             ? s.layers.routes && s.showOpenRoutes
             : s.layers.barriers && s.layers.routes;
+          rm.outline.visible = rm.mesh.visible && s.selectedRouteId === r.id;
         });
       };
 
@@ -590,8 +627,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
       let moved = false;
       let lastX = 0;
       let lastY = 0;
-      const ray = new THREE.Raycaster();
-      const ptr = new THREE.Vector2();
+      let startX = 0,
+        startY = 0;
       const canvas = renderer.domElement;
       canvas.style.touchAction = 'none';
       canvas.style.cursor = 'grab';
@@ -599,8 +636,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
       const onPointerDown = (e: PointerEvent) => {
         dragging = true;
         moved = false;
-        lastX = e.clientX;
-        lastY = e.clientY;
+        startX = lastX = e.clientX;
+        startY = lastY = e.clientY;
         canvas.setPointerCapture?.(e.pointerId);
         canvas.style.cursor = 'grabbing';
       };
@@ -609,7 +646,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         if (!dragging) return;
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
-        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 5)
+          moved = true;
         lastX = e.clientX;
         lastY = e.clientY;
         if (cameraMode === '2d') {
@@ -623,25 +661,30 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
       };
 
       const onPointerUp = (e: PointerEvent) => {
+        if (!dragging) return;
         dragging = false;
         canvas.style.cursor = 'grab';
         if (moved) return;
         const rect = canvas.getBoundingClientRect();
-        ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        ray.setFromCamera(ptr, camera);
-        const hits = ray.intersectObjects(
-          Object.keys(nodeMeshes).map((k) => nodeMeshes[k].hit)
+        const st = stateRef.current;
+        const feature = pickMapFeature(
+          { x: e.clientX - rect.left, y: e.clientY - rect.top },
+          st.layers.nodes
+            ? initDerived.nodes
+                .map((n) => ({ id: n.id, point: project(n.x, n.z, 0.2) }))
+                .filter((n) => n.point.visible)
+            : [],
+          st.layers.routes
+            ? routeMeshes
+                .filter((r) => r.mesh.visible)
+                .map((r) => ({
+                  id: r.id,
+                  points: r.points.map((p) => project(p.x, p.z, p.y))
+                }))
+            : []
         );
-        if (hits.length) {
-          onPickRef.current({
-            id: hits[0].object.userData.nodeId as string,
-            x: e.clientX - rect.left,
-            y: e.clientY - rect.top
-          });
-        } else {
-          onPickRef.current(null);
-        }
+        if (feature?.kind === 'route') routePickRef.current?.(feature.id);
+        else if (feature) onPickRef.current({ id: feature.id });
       };
 
       const onWheel = (e: WheelEvent) => {
@@ -649,6 +692,12 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         cam.sizeT = clamp(cam.sizeT + e.deltaY * 0.05, 30, 220);
       };
 
+      const onCancel = () => {
+        dragging = false;
+        moved = true;
+        canvas.style.cursor = 'grab';
+      };
+      canvas.addEventListener('pointercancel', onCancel);
       canvas.addEventListener('pointerdown', onPointerDown);
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('pointerup', onPointerUp);
@@ -739,6 +788,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
       return () => {
         window.cancelAnimationFrame(rafId);
         ro.disconnect();
+        canvas.removeEventListener('pointercancel', onCancel);
         canvas.removeEventListener('pointerdown', onPointerDown);
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerup', onPointerUp);
@@ -756,6 +806,20 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
 
       const city = buildCity();
       let zoomFactor = 1;
+      let panX = 0,
+        panY = 0;
+      const projection = () => {
+        const w = container.clientWidth || 800,
+          h = container.clientHeight || 600;
+        const scale = Math.min(w / 126, h / 104) * zoomFactor;
+        return {
+          scale,
+          point: (x: number, z: number) => ({
+            x: w / 2 + (x - 2) * scale + panX,
+            y: h / 2 + (z - 4) * scale + panY
+          })
+        };
+      };
 
       const draw = () => {
         const w = container.clientWidth || 800;
@@ -775,11 +839,9 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         g.fillStyle = PALETTE.paper;
         g.fillRect(0, 0, w, h);
 
-        const s = Math.min(w / 126, h / 104) * zoomFactor;
-        const cx = w / 2;
-        const cy = h / 2;
-        const X = (x: number) => cx + (x - 2) * s;
-        const Y = (z: number) => cy + (z - 4) * s;
+        const { scale: s, point } = projection();
+        const X = (x: number) => point(x, 0).x;
+        const Y = (z: number) => point(0, z).y;
 
         g.fillStyle = PALETTE.ground;
         g.fillRect(
@@ -869,12 +931,27 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
               if (i) g.lineTo(X(p[0]), Y(p[1]));
               else g.moveTo(X(p[0]), Y(p[1]));
             });
+            if (st.selectedRouteId === rt.id) {
+              const color = g.strokeStyle;
+              g.strokeStyle = PALETTE.ink;
+              g.lineWidth = 7;
+              g.stroke();
+              g.strokeStyle = color;
+              g.lineWidth = 3.4;
+            }
             g.stroke();
           });
         }
 
         if (st.layers.nodes) {
           d.nodes.forEach((n) => {
+            if (st.selectedNodeId === n.id) {
+              g.beginPath();
+              g.strokeStyle = PALETTE.ink;
+              g.lineWidth = 2.5;
+              g.arc(X(n.x), Y(n.z), 11, 0, Math.PI * 2);
+              g.stroke();
+            }
             g.beginPath();
             g.fillStyle = PALETTE.canvas;
             g.arc(X(n.x), Y(n.z), 7, 0, Math.PI * 2);
@@ -916,16 +993,94 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         },
         reset: () => {
           zoomFactor = 1;
+          panX = 0;
+          panY = 0;
           draw();
         }
       };
 
+      let pointer: {
+        x: number;
+        y: number;
+        lastX: number;
+        lastY: number;
+        moved: boolean;
+      } | null = null;
+      const down = (e: PointerEvent) => {
+        pointer = {
+          x: e.clientX,
+          y: e.clientY,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          moved: false
+        };
+        canvas.setPointerCapture?.(e.pointerId);
+      };
+      const move = (e: PointerEvent) => {
+        if (!pointer) return;
+        if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) > 5)
+          pointer.moved = true;
+        if (pointer.moved) {
+          panX += e.clientX - pointer.lastX;
+          panY += e.clientY - pointer.lastY;
+          draw();
+        }
+        pointer.lastX = e.clientX;
+        pointer.lastY = e.clientY;
+      };
+      const up = (e: PointerEvent) => {
+        if (!pointer) return;
+        const moved = pointer.moved;
+        pointer = null;
+        if (moved) return;
+        const rect = canvas.getBoundingClientRect(),
+          st = stateRef.current;
+        const d = derive(st.scenario, st.hour, st.threshold, st.mods),
+          { point } = projection();
+        const feature = pickMapFeature(
+          { x: e.clientX - rect.left, y: e.clientY - rect.top },
+          st.layers.nodes
+            ? d.nodes.map((n) => ({ id: n.id, point: point(n.x, n.z) }))
+            : [],
+          st.layers.routes
+            ? d.routes
+                .filter((r) =>
+                  r.passable ? st.showOpenRoutes : st.layers.barriers
+                )
+                .map((r) => ({
+                  id: r.id,
+                  points: r.path.map(([x, z]) => point(x, z))
+                }))
+            : []
+        );
+        if (feature?.kind === 'route') routePickRef.current?.(feature.id);
+        else if (feature) onPickRef.current({ id: feature.id });
+      };
+      const cancel = () => {
+        pointer = null;
+      };
+      const wheel = (e: WheelEvent) => {
+        e.preventDefault();
+        zoomFactor = clamp(zoomFactor * Math.exp(-e.deltaY * 0.001), 0.5, 2.5);
+        draw();
+      };
+      canvas.style.touchAction = 'none';
+      canvas.addEventListener('pointerdown', down);
+      canvas.addEventListener('pointermove', move);
+      canvas.addEventListener('pointerup', up);
+      canvas.addEventListener('pointercancel', cancel);
+      canvas.addEventListener('wheel', wheel, { passive: false });
       draw();
       const ro = new ResizeObserver(draw);
       ro.observe(container);
 
       return () => {
         ro.disconnect();
+        canvas.removeEventListener('pointerdown', down);
+        canvas.removeEventListener('pointermove', move);
+        canvas.removeEventListener('pointerup', up);
+        canvas.removeEventListener('pointercancel', cancel);
+        canvas.removeEventListener('wheel', wheel);
         container.innerHTML = '';
       };
     }

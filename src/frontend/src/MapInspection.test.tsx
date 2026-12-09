@@ -1,0 +1,51 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import App from './App';
+beforeEach(() => {
+  sessionStorage.clear();
+  vi.stubGlobal('PointerEvent', MouseEvent);
+});
+afterEach(() => vi.unstubAllGlobals());
+function pick(canvas: HTMLCanvasElement, x: number, y: number) {
+  fireEvent.pointerDown(canvas, { clientX: x, clientY: y });
+  fireEvent.pointerUp(canvas, { clientX: x, clientY: y });
+}
+it('selects map nodes/routes, excludes filtered paths, and retains context in the canvas fallback', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/connectivity']}>
+      <App />
+    </MemoryRouter>
+  );
+  const canvas = screen
+    .getByLabelText('Map of central Torino')
+    .querySelector('canvas')!;
+  // 800×600 fallback projection: 600/104 px per world unit, centered at (2,4).
+  pick(canvas, 504, 288); // midpoint of r2's first horizontal segment
+  expect(screen.getByLabelText('Corridor')).toHaveValue('r2');
+  expect(screen.getByText('Piazza → Parco del Valentino')).toBeInTheDocument();
+  expect(screen.getByText(/1,480 m · 34.2 °C/)).toBeInTheDocument();
+  pick(canvas, 388, 277); // Piazza Castello
+  expect(screen.getByText('36.9 °C · Above threshold')).toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: 'Heat barriers' }));
+  pick(canvas, 296, 202); // r3, now hidden
+  expect(screen.getByLabelText('Corridor')).toHaveValue('r2');
+  await user.click(screen.getByRole('tab', { name: 'Thermal' }));
+  expect(screen.getByLabelText('Cooling location')).toHaveValue('n01');
+  expect(
+    screen.getByLabelText('Map of central Torino').querySelector('canvas')
+  ).toBe(canvas);
+  await user.click(screen.getByRole('tab', { name: 'Connectivity' }));
+  await user.selectOptions(screen.getByLabelText('Scenario'), 'typical');
+  expect(screen.getByText(/1,480 m · 29.8 °C/)).toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: 'Open routes' }));
+  pick(canvas, 296, 202);
+  expect(screen.getByLabelText('Corridor')).toHaveValue('r2');
+  await user.click(screen.getByRole('button', { name: 'Layers' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Cooling nodes' }));
+  pick(canvas, 584, 467); // hidden Valentino node
+  await user.click(screen.getByRole('tab', { name: 'Thermal' }));
+  expect(screen.getByLabelText('Cooling location')).toHaveValue('n01');
+});

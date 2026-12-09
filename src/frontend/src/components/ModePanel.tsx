@@ -13,6 +13,7 @@ import { HourStrip, ProfileChart } from './AnalysisCharts';
 import type { AnalysisMode } from './Workspace';
 
 interface ModePanelProps {
+  pickedKind?: 'node' | 'route' | null;
   mode: AnalysisMode;
   selectedNode: string | null;
   selectNode: (id: string | null) => void;
@@ -24,6 +25,7 @@ interface ModePanelProps {
 
 export function ModePanel({
   mode,
+  pickedKind,
   selectedNode,
   selectNode,
   selectedRoute,
@@ -114,14 +116,25 @@ export function ModePanel({
               </option>
             ))}
           </select>
-          {node && (
+          {pickedKind === 'route' ? (
             <div className="selection-readout">
-              <strong>{node.name}</strong>
+              <strong>{route.name}</strong>
               <span>
-                {temperature(node.temp)} °{unit} ·{' '}
-                {node.usable ? 'Usable' : 'Above threshold'}
+                {route.length.toLocaleString()} m · {temperature(route.temp)} °
+                {unit}
               </span>
+              <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
             </div>
+          ) : (
+            node && (
+              <div className="selection-readout">
+                <strong>{node.name}</strong>
+                <span>
+                  {temperature(node.temp)} °{unit} ·{' '}
+                  {node.usable ? 'Usable' : 'Above threshold'}
+                </span>
+              </div>
+            )
           )}
         </>
       )}
@@ -170,14 +183,24 @@ export function ModePanel({
               </option>
             ))}
           </select>
-          <div className="selection-readout">
-            <strong>{route.name}</strong>
-            <span>
-              {route.length.toLocaleString()} m · {temperature(route.temp)} °
-              {unit}
-            </span>
-            <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
-          </div>
+          {pickedKind === 'node' && node ? (
+            <div className="selection-readout">
+              <strong>{node.name}</strong>
+              <span>
+                {temperature(node.temp)} °{unit} ·{' '}
+                {node.usable ? 'Usable' : 'Above threshold'}
+              </span>
+            </div>
+          ) : (
+            <div className="selection-readout">
+              <strong>{route.name}</strong>
+              <span>
+                {route.length.toLocaleString()} m · {temperature(route.temp)} °
+                {unit}
+              </span>
+              <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
+            </div>
+          )}
         </>
       )}
       {mode === 'interventions' && (
@@ -229,6 +252,25 @@ export function ModePanel({
             {Math.round(d.usableShare * 100)}% usable public space
           </p>
         </>
+      )}
+      {mode === 'interventions' && pickedKind === 'node' && node && (
+        <div className="selection-readout">
+          <strong>{node.name}</strong>
+          <span>
+            {temperature(node.temp)} °{unit} ·{' '}
+            {node.usable ? 'Usable' : 'Above threshold'}
+          </span>
+        </div>
+      )}
+      {mode === 'interventions' && pickedKind === 'route' && (
+        <div className="selection-readout">
+          <strong>{route.name}</strong>
+          <span>
+            {route.length.toLocaleString()} m · {temperature(route.temp)} °
+            {unit}
+          </span>
+          <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
+        </div>
       )}
       <details className="analysis-details">
         <summary>Details</summary>
