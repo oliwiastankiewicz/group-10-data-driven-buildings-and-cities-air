@@ -39,6 +39,8 @@ it('shares a selected intervention across views and compares baseline without re
     within(screen.getByRole('tabpanel')).getByText('5 / 5')
   ).toBeInTheDocument();
   expect(screen.getByText(/620 m · 26.4 °C/)).toBeInTheDocument();
+  await user.click(screen.getByText('Details', {selector:'summary'}));
+  expect(screen.getByRole('button', {name:'Home → Piazza → Park 15:00: usable'})).toBeInTheDocument();
   expect(map.querySelector('canvas')).toBe(canvas);
   await user.click(screen.getByRole('tab', { name: 'Interventions' }));
   await user.click(screen.getByRole('button', { name: 'Clear' }));

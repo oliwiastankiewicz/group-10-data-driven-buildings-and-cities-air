@@ -294,7 +294,7 @@ export function ModePanel({
             <HourStrip
               label="Home → Piazza → Park"
               values={Array.from({ length: 24 }, (_, h) =>
-                chainCredit(scenario, h, threshold)
+                chainCredit(scenario, h, threshold, mods)
               )}
             />
             <table>
@@ -330,7 +330,7 @@ export function ModePanel({
             <HourStrip
               label="Baseline"
               values={Array.from({ length: 24 }, (_, h) =>
-                chainCredit(scenario, h, threshold)
+                chainCredit(scenario, h, threshold, mods)
               )}
             />
             <HourStrip
