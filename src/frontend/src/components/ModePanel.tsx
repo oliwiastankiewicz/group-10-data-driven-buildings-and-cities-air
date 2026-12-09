@@ -13,6 +13,7 @@ import { HourStrip, ProfileChart } from './AnalysisCharts';
 import type { AnalysisMode } from './Workspace';
 
 interface ModePanelProps {
+  selectionKind: 'node' | 'route' | null;
   mode: AnalysisMode;
   selectedNode: string | null;
   selectNode: (id: string | null) => void;
@@ -24,6 +25,7 @@ interface ModePanelProps {
 
 export function ModePanel({
   mode,
+  selectionKind,
   selectedNode,
   selectNode,
   selectedRoute,
@@ -73,6 +75,28 @@ export function ModePanel({
       <dd>{value}</dd>
     </div>
   );
+  const selectionReadout = (
+    <>
+      {selectionKind === 'node' && node && (
+        <div className="selection-readout">
+          <strong>{node.name}</strong>
+          <span>
+            {temperature(node.temp)} °{unit} ·{' '}
+            {node.usable ? 'Usable' : 'Above threshold'}
+          </span>
+        </div>
+      )}
+      {selectionKind === 'route' && (
+        <div className="selection-readout">
+          <strong>{route.name}</strong>
+          <span>
+            {route.length.toLocaleString()} m · {temperature(route.temp)} °{unit}
+          </span>
+          <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -88,6 +112,7 @@ export function ModePanel({
               value={`${Math.round(d.usableShare * 100)}%`}
             />
           </dl>
+          {selectionReadout}
           <label className="field-label" htmlFor="threshold">
             Comfort threshold{' '}
             <span>
@@ -119,15 +144,6 @@ export function ModePanel({
               </option>
             ))}
           </select>
-          {node && (
-            <div className="selection-readout">
-              <strong>{node.name}</strong>
-              <span>
-                {temperature(node.temp)} °{unit} ·{' '}
-                {node.usable ? 'Usable' : 'Above threshold'}
-              </span>
-            </div>
-          )}
         </>
       )}
       {mode === 'connectivity' && (
@@ -143,6 +159,7 @@ export function ModePanel({
             {d.nodes.filter((n) => n.usable && reached.has(n.id)).length}{' '}
             cooling spaces reachable from Home
           </p>
+          {selectionReadout}
           <div className="filter-row">
             <label>
               <input
@@ -175,18 +192,11 @@ export function ModePanel({
               </option>
             ))}
           </select>
-          <div className="selection-readout">
-            <strong>{route.name}</strong>
-            <span>
-              {route.length.toLocaleString()} m · {temperature(route.temp)} °
-              {unit}
-            </span>
-            <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
-          </div>
         </>
       )}
       {mode === 'interventions' && (
         <>
+          {selectionReadout}
           <div className="preset-row">
             <button onClick={() => setActive(['shade', 'link'])}>
               Quick shade

@@ -50,7 +50,9 @@ export function Workspace() {
   const mapRef = useRef<CityMapHandle>(null);
   const utilitiesRef = useRef<HTMLDivElement>(null);
   const utilityButton = useRef<HTMLButtonElement | null>(null);
+  const [pickedKind, setPickedKind] = useState<'node' | 'route' | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  const layerPath = useRef<string | null>(null);
   const {
     scenario,
     setScenario,
@@ -70,10 +72,18 @@ export function Workspace() {
     resetState
   } = useAppState();
   useEffect(() => {
-    setLayers(defaultLayers(mode));
+    if (layerPath.current === pathname) return;
+    layerPath.current = pathname;
+    const next = defaultLayers(mode);
+    // Keep the inspected corridor visible when Thermal would normally hide it.
+    if (mode === 'thermal' && pickedKind === 'route') {
+      next.routes = layers.routes;
+      next.barriers = layers.barriers;
+    }
+    setLayers(next);
     setUtility(pathname === '/settings' ? 'settings' : null);
     document.title = `Open City · ${MODES.find((m) => m[0] === mode)![1]}`;
-  }, [mode, pathname, setLayers]);
+  }, [layers, mode, pathname, pickedKind, setLayers]);
   useEffect(() => {
     const dismiss = (event: PointerEvent) => {
       if (!utilitiesRef.current?.contains(event.target as Node))
@@ -103,12 +113,15 @@ export function Workspace() {
     resetState();
     setLayers(defaultLayers(mode));
     setSelectedNode(null);
+    setPickedKind(null);
     setSelectedRoute('r1');
     setOpenRoutes(true);
     setDimension('2d');
     mapRef.current?.setMode('2d');
     mapRef.current?.reset();
   };
+  const selectionKind = pickedKind ?? (mode === 'connectivity' ? 'route' : null);
+
   return (
     <main className="map-workspace" data-panel-open={panelOpen}>
       <header className="workspace-toolbar">
@@ -380,8 +393,20 @@ export function Workspace() {
       <div className="workspace-map">
         <CityMap
           ref={mapRef}
-          selectedNodeId={selectedNode}
-          onPickNode={(pick) => setSelectedNode(pick?.id ?? null)}
+          selectedNodeId={selectionKind === 'node' ? selectedNode : null}
+          selectedRouteId={selectionKind === 'route' ? selectedRoute : null}
+          onPickRoute={(id) => {
+            setSelectedRoute(id);
+            setPickedKind('route');
+            setPanelOpen(true);
+          }}
+          onPickNode={(pick) => {
+            if (pick) {
+              setSelectedNode(pick.id);
+              setPickedKind('node');
+              setPanelOpen(true);
+            }
+          }}
           initialMode="2d"
           on3DAvailable={setSupports3D}
           mods={activeMods}
@@ -402,9 +427,16 @@ export function Workspace() {
           key={mode}
           mode={mode}
           selectedNode={selectedNode}
-          selectNode={setSelectedNode}
+          selectNode={(id) => {
+            setSelectedNode(id);
+            setPickedKind(id ? 'node' : null);
+          }}
           selectedRoute={selectedRoute}
-          selectRoute={setSelectedRoute}
+          selectRoute={(id) => {
+            setSelectedRoute(id);
+            setPickedKind('route');
+          }}
+          selectionKind={selectionKind}
           openRoutes={openRoutes}
           setOpenRoutes={setOpenRoutes}
         />
