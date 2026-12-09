@@ -1,0 +1,436 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CityMap, CityMapHandle } from './CityMap';
+import { downloadFigure } from './exportFigure';
+import { ModePanel } from './ModePanel';
+import { Timeline } from './Timeline';
+import { modsFor, scenarios } from '../data/cityData';
+import { LayerState, useAppState } from '../state/AppContext';
+
+export type AnalysisMode = 'thermal' | 'connectivity' | 'interventions';
+const MODES: [AnalysisMode, string, string][] = [
+  ['thermal', 'Thermal', '/thermal'],
+  ['connectivity', 'Connectivity', '/connectivity'],
+  ['interventions', 'Interventions', '/planning']
+];
+const LAYERS = [
+  ['thermal', 'Temperature field'],
+  ['buildings', 'Buildings'],
+  ['routes', 'Cooling routes'],
+  ['nodes', 'Cooling nodes'],
+  ['barriers', 'Heat barriers']
+] as const;
+function defaultLayers(mode: AnalysisMode): LayerState {
+  return {
+    thermal: mode !== 'connectivity',
+    buildings: true,
+    routes: mode !== 'thermal',
+    nodes: true,
+    barriers: mode !== 'thermal'
+  };
+}
+
+export function Workspace() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const mode: AnalysisMode =
+    pathname === '/connectivity'
+      ? 'connectivity'
+      : pathname === '/planning'
+        ? 'interventions'
+        : 'thermal';
+  const [utility, setUtility] = useState<'layers' | 'settings' | 'info' | null>(
+    () => (pathname === '/settings' ? 'settings' : null)
+  );
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [selectedRoute, setSelectedRoute] = useState('r1');
+  const [openRoutes, setOpenRoutes] = useState(true);
+  const [supports3D, setSupports3D] = useState(true);
+  const [dimension, setDimension] = useState<'2d' | '3d'>('2d');
+  const mapRef = useRef<CityMapHandle>(null);
+  const utilitiesRef = useRef<HTMLDivElement>(null);
+  const utilityButton = useRef<HTMLButtonElement | null>(null);
+  const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  const {
+    scenario,
+    setScenario,
+    hour,
+    layers,
+    setLayers,
+    toggleLayer,
+    activeInterventions,
+    unit,
+    setUnit,
+    threshold,
+    setThreshold,
+    temperature,
+    resetState
+  } = useAppState();
+  const mods = mode === 'interventions' ? modsFor(activeInterventions) : {};
+  useEffect(() => {
+    setLayers(defaultLayers(mode));
+    setUtility(pathname === '/settings' ? 'settings' : null);
+    document.title = `Open City · ${MODES.find((m) => m[0] === mode)![1]}`;
+  }, [mode, pathname, setLayers]);
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (!utilitiesRef.current?.contains(event.target as Node))
+        setUtility(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && utility) {
+        setUtility(null);
+        utilityButton.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [utility]);
+  const toggleUtility = (
+    value: 'layers' | 'settings' | 'info',
+    button: HTMLButtonElement
+  ) => {
+    utilityButton.current = button;
+    setUtility(utility === value ? null : value);
+  };
+  const reset = () => {
+    resetState();
+    setLayers(defaultLayers(mode));
+    setSelectedNode(null);
+    setSelectedRoute('r1');
+    setOpenRoutes(true);
+    setDimension('2d');
+    mapRef.current?.setMode('2d');
+    mapRef.current?.reset();
+  };
+  return (
+    <main className="map-workspace" data-panel-open={panelOpen}>
+      <header className="workspace-toolbar">
+        <h1 className="workspace-brand">
+          Open City <span>Torino</span>
+        </h1>
+        <div
+          role="tablist"
+          aria-label="Map view"
+          className="mode-tabs"
+          onKeyDown={(e) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key))
+              return;
+            e.preventDefault();
+            const index = MODES.findIndex((m) => m[0] === mode);
+            const next =
+              e.key === 'Home'
+                ? 0
+                : e.key === 'End'
+                  ? 2
+                  : (index + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
+            navigate({ pathname: MODES[next][2], search });
+            e.currentTarget
+              .querySelectorAll<HTMLButtonElement>('[role="tab"]')
+              [next].focus();
+          }}
+        >
+          {MODES.map(([id, label, path]) => (
+            <button
+              key={id}
+              role="tab"
+              id={`tab-${id}`}
+              aria-selected={mode === id}
+              aria-controls="analysis-panel"
+              tabIndex={mode === id ? 0 : -1}
+              onClick={() => navigate({ pathname: path, search })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="scenario-control">
+          <span className="visually-hidden">Scenario</span>
+          <select
+            aria-label="Scenario"
+            value={scenario}
+            onChange={(e) => setScenario(e.target.value)}
+          >
+            {scenarios.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="dimension-control" aria-label="Map dimensions">
+          {(['2d', '3d'] as const).map((value) => (
+            <button
+              key={value}
+              aria-pressed={dimension === value}
+              disabled={value === '3d' && !supports3D}
+              title={
+                value === '3d' && !supports3D ? '3D requires WebGL' : undefined
+              }
+              onClick={() => {
+                setDimension(value);
+                mapRef.current?.setMode(value);
+              }}
+            >
+              {value.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <div className="toolbar-actions" ref={utilitiesRef}>
+          {(['layers', 'settings', 'info'] as const).map((value) => (
+            <button
+              key={value}
+              aria-label={value[0].toUpperCase() + value.slice(1)}
+              title={value[0].toUpperCase() + value.slice(1)}
+              aria-expanded={utility === value}
+              aria-controls="workspace-utility"
+              onClick={(e) => toggleUtility(value, e.currentTarget)}
+            >
+              <svg
+                className="utility-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+              >
+                {value === 'layers' ? (
+                  <path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5" />
+                ) : value === 'settings' ? (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" />
+                  </>
+                ) : (
+                  <>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 10v7m0-11v1" />
+                  </>
+                )}
+              </svg>
+              <span>{value[0].toUpperCase() + value.slice(1)}</span>
+            </button>
+          ))}
+          {utility && (
+            <section
+              id="workspace-utility"
+              className="utility-popover"
+              role="dialog"
+              aria-label={utility[0].toUpperCase() + utility.slice(1)}
+            >
+              <div className="utility-heading">
+                <h2>{utility[0].toUpperCase() + utility.slice(1)}</h2>
+                <button
+                  aria-label="Close menu"
+                  onClick={() => {
+                    setUtility(null);
+                    utilityButton.current?.focus();
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+              {utility === 'layers' &&
+                LAYERS.map(([key, label]) => (
+                  <label className="check-label" key={key}>
+                    <input
+                      type="checkbox"
+                      checked={layers[key]}
+                      onChange={() => toggleLayer(key)}
+                    />
+                    {label}
+                  </label>
+                ))}
+              {utility === 'settings' && (
+                <>
+                  <label className="field-label" htmlFor="units">
+                    Temperature units
+                  </label>
+                  <select
+                    id="units"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value as 'C' | 'F')}
+                  >
+                    <option value="C">Celsius (°C)</option>
+                    <option value="F">Fahrenheit (°F)</option>
+                  </select>
+                  <label className="field-label" htmlFor="settings-threshold">
+                    Comfort threshold{' '}
+                    <span>
+                      {temperature(threshold)} °{unit}
+                    </span>
+                  </label>
+                  <input
+                    id="settings-threshold"
+                    type="range"
+                    min="26"
+                    max="36"
+                    step="0.5"
+                    value={threshold}
+                    aria-valuetext={`${temperature(threshold)} °${unit}`}
+                    onChange={(e) => setThreshold(Number(e.target.value))}
+                  />
+                  <button className="reset-settings" onClick={reset}>
+                    Reset all settings
+                  </button>
+                </>
+              )}
+              {utility === 'info' && (
+                <>
+                  <p>
+                    Temperatures, cooling spaces, routes, intervention effects
+                    and costs are deterministic sample data for Torino. No live
+                    sensor feed or calibrated thermal-comfort model is
+                    connected.
+                  </p>
+                  <p>
+                    Usability compares local temperature with your comfort
+                    threshold. Connected hours measure fractional chain
+                    availability from 07:00 to 22:00.
+                  </p>
+                  <p>
+                    Interventions are previewed in the Interventions view.
+                    Preferences last for this browser session.
+                  </p>
+                </>
+              )}
+            </section>
+          )}
+        </div>
+        <button
+          className="export-control"
+          aria-label="Export"
+          title="Export figure"
+          onClick={() =>
+            downloadFigure({
+              mode,
+              scenario,
+              hour,
+              threshold,
+              unit,
+              activeInterventions,
+              showOpenRoutes: openRoutes,
+              showBarriers: layers.barriers
+            })
+          }
+        >
+          <svg
+            className="utility-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+          </svg>
+          <span>Export</span>
+        </button>
+        <button
+          className="panel-toggle"
+          aria-label={panelOpen ? 'Hide panel' : 'Show panel'}
+          aria-expanded={panelOpen}
+          aria-controls="analysis-panel"
+          onClick={() => setPanelOpen(!panelOpen)}
+        >
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+            <rect
+              x="2"
+              y="3"
+              width="16"
+              height="14"
+              rx="1"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            />
+            <path d="M12 3v14" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </button>
+      </header>
+      <div className="workspace-map">
+        <CityMap
+          ref={mapRef}
+          selectedNodeId={selectedNode}
+          onPickNode={(pick) => setSelectedNode(pick?.id ?? null)}
+          initialMode="2d"
+          on3DAvailable={setSupports3D}
+          mods={mods}
+          showOpenRoutes={openRoutes}
+        />
+      </div>
+      <aside
+        id="analysis-panel"
+        className="workspace-panel"
+        role="tabpanel"
+        aria-labelledby={`tab-${mode}`}
+        hidden={!panelOpen}
+      >
+        <div className="panel-heading">
+          <h2>{MODES.find((m) => m[0] === mode)![1]}</h2>
+        </div>
+        <ModePanel
+          key={mode}
+          mode={mode}
+          selectedNode={selectedNode}
+          selectNode={setSelectedNode}
+          selectedRoute={selectedRoute}
+          selectRoute={setSelectedRoute}
+          openRoutes={openRoutes}
+          setOpenRoutes={setOpenRoutes}
+        />
+      </aside>
+      <div className="map-legend" aria-label="Map legend">
+        {layers.thermal ? (
+          <>
+            <span className="temperature-ramp" />
+            <span>
+              {temperature(24)}–{temperature(40)} °{unit}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="legend-route" />
+            Open route
+            <span className="legend-route blocked" />
+            Heat barrier
+          </>
+        )}
+      </div>
+      <div className="workspace-maptools">
+        <button
+          aria-label="Zoom in"
+          onClick={() => mapRef.current?.zoomBy(0.85)}
+        >
+          +
+        </button>
+        <button
+          aria-label="Zoom out"
+          onClick={() => mapRef.current?.zoomBy(1.18)}
+        >
+          −
+        </button>
+        <button
+          aria-label="Reset camera"
+          onClick={() => {
+            mapRef.current?.reset();
+            mapRef.current?.setMode(dimension);
+          }}
+        >
+          ↺
+        </button>
+      </div>
+      <div className="workspace-timeline">
+        <Timeline caption="Torino time" />
+      </div>
+    </main>
+  );
+}

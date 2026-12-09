@@ -25,24 +25,24 @@ export function ProfileChart({
         </span>
       </div>
       <div className="chart" style={{ height: 180 }}>
-        <svg viewBox="0 0 640 180" role="img" aria-label={title}>
+        <svg viewBox="0 0 320 180" role="img" aria-label={title}>
           {[24, 28, 32, 36, 40].map((t) => (
             <g key={t}>
-              <line className="gridline" x1="36" x2="620" y1={y(t)} y2={y(t)} />
+              <line className="gridline" x1="36" x2="306" y1={y(t)} y2={y(t)} />
               <text x="0" y={y(t)}>
                 {temperature(t)}
               </text>
             </g>
           ))}
           {[0, 6, 12, 18, 24].map((h) => (
-            <text key={h} x={36 + (h / 24) * 584} y="177" textAnchor="middle">
+            <text key={h} x={36 + (h / 24) * 264} y="177" textAnchor="middle">
               {h === 24 ? '24:00' : hourLabel(h)}
             </text>
           ))}
           <line
             className="threshold"
             x1="36"
-            x2="620"
+            x2="306"
             y1={y(threshold)}
             y2={y(threshold)}
           >
@@ -57,7 +57,7 @@ export function ProfileChart({
               stroke={s.color}
               strokeWidth="2"
               points={s.values
-                .map((v, h) => `${36 + (h / 24) * 584},${y(v)}`)
+                .map((v, h) => `${36 + (h / 24) * 264},${y(v)}`)
                 .join(' ')}
             >
               <title>{s.name}</title>
@@ -65,8 +65,8 @@ export function ProfileChart({
           ))}
           <line
             className="cursor"
-            x1={36 + (hour / 24) * 584}
-            x2={36 + (hour / 24) * 584}
+            x1={36 + (hour / 24) * 264}
+            x2={36 + (hour / 24) * 264}
             y1="16"
             y2="154"
           />
