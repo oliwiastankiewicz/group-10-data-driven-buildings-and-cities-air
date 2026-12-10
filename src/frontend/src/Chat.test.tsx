@@ -34,6 +34,26 @@ it('keeps the map, inputs and conversation while switching chat and analysis', a
   expect(screen.getByText('Try the shaded route.')).toBeVisible();
 });
 
+it('renders assistant Markdown as readable headings and tables', async () => {
+  apiClient.defaults.adapter = async (config) => ({
+    data: {
+      reply: '### Cooler walk\n\n| Route | Mean UTCI |\n| --- | --- |\n| Shaded | 43.4 °C |',
+      session_id: JSON.parse(config.data).session_id,
+      demo_data: true
+    },
+    status: 200, statusText: 'OK', headers: {}, config
+  });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/thermal']}><App /></MemoryRouter>);
+  await user.click(screen.getByRole('tab', { name: 'Chat' }));
+  const panel = screen.getByRole('tabpanel', { name: 'Chat' });
+  await user.type(within(panel).getByLabelText('Message'), 'Which route is cooler?');
+  await user.click(within(panel).getByRole('button', { name: 'Send' }));
+  expect(await within(panel).findByRole('heading', { name: 'Cooler walk' })).toBeVisible();
+  expect(within(panel).getByRole('table')).toBeVisible();
+  expect(within(panel).getByRole('columnheader', { name: 'Mean UTCI' })).toBeVisible();
+});
+
 
 it('shows pending state and prevents duplicate sends until the response arrives', async () => {
   let finish!: (value: AxiosResponse) => void;

@@ -109,12 +109,15 @@ export function OfflineForm() {
     setPending(false);
   };
 
-  const field = 'w-full rounded border border-[#d5dcd5] bg-white p-2 text-[13px] [font:inherit]';
+  const field = 'shade-form__field';
   const placeHelp = 'A place name from the dataset, or longitude, latitude.';
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Quick analysis form">
-      <p className="text-xs leading-relaxed text-[#626b66]">Runs the same analysis as the assistant directly on the 8 July 2026 model data. No AI service needed.</p>
+    <form onSubmit={submit} className="shade-form" aria-label="Quick analysis form">
+      <div className="shade-form__intro">
+        <span className="shade-form__badge">Works without AI</span>
+        <p>Run a focused analysis directly on the 8 July 2026 model data.</p>
+      </div>
       <label className="flex flex-col gap-1 text-xs">Question
         <select value={task} disabled={pending} onChange={(event) => { setTask(event.target.value as FormTask); setResponse(null); }}>
           {TASKS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -154,9 +157,9 @@ export function OfflineForm() {
         <input className={field} type="number" min={1} max={20} value={count} disabled={pending} onChange={(event) => setCount(Number(event.target.value))} />
       </label>}
 
-      <button type="submit" disabled={pending} className="self-end">{pending ? 'Calculating…' : 'Run'}</button>
+      <button type="submit" disabled={pending} className="shade-form__submit">{pending ? 'Calculating…' : 'Run'}<span aria-hidden="true">↗</span></button>
       {pending && <p role="status" className="text-xs text-[#626b66]">{task === 'destinations' ? 'Comparing routes to several places; this can take up to a minute…' : 'Calculating…'}</p>}
-      {response && <div aria-live="polite"><Results response={response} /></div>}
+      {response && <div aria-live="polite" className="shade-form__result"><span className="shade-form__result-label">Analysis result</span><Results response={response} /></div>}
     </form>
   );
 }
