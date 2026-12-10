@@ -27,15 +27,15 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 [hidden] { display: none !important; }
 .map-workspace { --toolbar-min-height: 62px; --panel-width: 316px; --map-right: var(--panel-width); position: relative; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; min-height: 420px; overflow: hidden; }
 .map-workspace[data-panel-open='false'] { --map-right: 0px; }
-.workspace-toolbar { position: relative; min-height: var(--toolbar-min-height); z-index: 20; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-bottom: 1px solid #dce1dc; background: #fff; }
+.workspace-toolbar { position: relative; min-height: var(--toolbar-min-height); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 14px; padding: 8px 18px; border-bottom: 1px solid #dce1dc; background: #fff; }
 .workspace-map, .workspace-panel, .workspace-maptools, .map-legend, .workspace-timeline { grid-row: 2; }
 .workspace-brand { font-size: 16px; letter-spacing: -.5px; font-weight: 650; white-space: nowrap; margin-right: 12px; }
 .workspace-brand span { font-size: 12px; font-weight: 400; color: #6b736d; margin-left: 9px; letter-spacing: 0; }
 .mode-tabs { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 6px; background: #f1f3f0; }
 .mode-tabs button { border-color: transparent; background: none; color: #606962; min-height: 32px; }
 .mode-tabs button[aria-selected='true'] { background: #fff; border-color: #dce1dc; color: #222c26; box-shadow: 0 1px 2px #1c2b2010; }
-.scenario-control { margin-left: auto; }
-.scenario-control select { min-width: 140px; font-size: 12px; }
+.scenario-control { margin-left: auto; flex: none; }
+.scenario-control select { width: auto; min-width: 140px; font-size: 12px; }
 .dimension-control { display: flex; gap: 0; }
 .dimension-control button { border-radius: 0; padding: 6px 8px; }
 .dimension-control button:first-child { border-radius: 5px 0 0 5px; }
@@ -120,17 +120,15 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 .hour-profile rect { cursor: pointer; }
 .hour-profile rect:focus { outline: none; stroke: #193f3b; stroke-width: 3px; }
 @media (max-width: 1100px) {
-  .workspace-toolbar { gap: 8px; padding: 0 12px; }
+  .workspace-toolbar { gap: 8px; padding-inline: 12px; }
   .workspace-brand { font-size: 14px; margin-right: 2px; }
   .workspace-brand span { display: none; }
   .mode-tabs button { font-size: 12px; padding: 6px 8px; }
   .toolbar-actions > button { font-size: 12px; padding: 6px; }
-  .scenario-control select { min-width: 120px; max-width: 150px; }
 }
 @media (max-width: 820px) {
   .map-workspace { --panel-width: 280px; }
   .workspace-brand { flex: 1; }
-  .mode-tabs { order: 5; width: 100%; }
   .mode-tabs button { flex: 1; }
   .workspace-panel { padding: 20px 16px; }
   .panel-metric dd { font-size: 20px; }
@@ -138,8 +136,8 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 @media (max-width: 600px) {
   .map-workspace { --map-right: 0px; --panel-width: 100%; --mobile-panel-height: min(34dvh, 300px); }
   .workspace-brand { display: none; }
-  .scenario-control { margin-left: 0; flex: 1; }
-  .scenario-control select { min-width: 80px; width: 100%; max-width: none; padding-right: 16px; }
+  .scenario-control { margin-left: 0; }
+  .scenario-control select { padding-right: 16px; }
   .toolbar-actions { gap: 0; }
   .toolbar-actions > button { padding: 6px 5px; font-size: 11px; }
   .dimension-control button { padding: 6px; font-size: 11px; }
@@ -170,14 +168,31 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 .comparison-control button:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
 .comparison-control button[aria-pressed='true'] { background: #e7ece7; color: #263d30; }
 .comparison-deltas { font-size: 11px; color: #53665a; line-height: 1.6; margin: 14px 0; }
-@media (max-width: 1300px) { .workspace-brand span { display: none; } .workspace-toolbar { gap: 8px; padding: 0 12px; } .workspace-brand { margin-right: 0; } }
+@media (max-width: 1300px) { .workspace-brand span { display: none; } .workspace-toolbar { gap: 8px; padding-inline: 12px; } .workspace-brand { margin-right: 0; } }
 @media (max-width: 960px) {
   .map-workspace { --toolbar-min-height: 104px; }
-  .workspace-toolbar { flex-wrap: wrap; align-content: center; padding-block: 8px; }
   .mode-tabs { order: 5; flex: 1; width: auto; }
   .comparison-control { order: 6; }
 }
 @media (max-width: 600px) {
   .workspace-toolbar { padding-inline: 8px; gap: 6px; }
   .comparison-control button { padding: 6px; font-size: 11px; }
+}
+@media (max-width: 420px) {
+  .workspace-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'modes modes modes modes'
+      'scenario scenario comparison comparison'
+      'dimension utilities export panel';
+  }
+  .mode-tabs { grid-area: modes; }
+  .scenario-control { grid-area: scenario; }
+  .scenario-control select { width: 100%; }
+  .comparison-control { grid-area: comparison; justify-self: end; }
+  .dimension-control { grid-area: dimension; }
+  .toolbar-actions { grid-area: utilities; }
+  .export-control { grid-area: export; }
+  .panel-toggle { grid-area: panel; }
 }
