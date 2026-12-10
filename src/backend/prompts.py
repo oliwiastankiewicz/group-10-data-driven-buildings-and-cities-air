@@ -232,6 +232,12 @@ Explain the difference between:
 Compare route distance, estimated travel time and mean UTCI
 when those measurements are available.
 
+When asked for the exact route or step-by-step directions,
+list every returned step in order, including its road name,
+distance and travel time when available. Do not invent left/right
+turn instructions: the route data identifies ordered road segments,
+not turn maneuvers. Describe unnamed segments as unnamed.
+
 Do not describe a route as the mathematically coolest possible
 route unless the backend guarantees an exact optimization.
 

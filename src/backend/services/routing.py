@@ -175,6 +175,8 @@ def build_graph(roads, user_type="pedestrian"):
         if geometry is None or geometry.is_empty:
             continue
 
+        road_name = "" if pd.isna(road.get("name")) else str(road["name"]).strip()
+
         start = (float(road["start_x_utm"]), float(road["start_y_utm"]))
 
         end = (float(road["end_x_utm"]), float(road["end_y_utm"]))
@@ -197,6 +199,7 @@ def build_graph(roads, user_type="pedestrian"):
 
         attributes = {
             "edge_id": str(road["edge_id"]),
+            "road_name": road_name,
             "length_m": float(length),
             "travel_time_min": travel_time,
             "geometry": geometry,
@@ -507,6 +510,7 @@ def get_route_result(graph, path, origin_snap_m, destination_snap_m):
         route_edges.append(
             {
                 "edge_id": edge["edge_id"],
+                "road_name": edge.get("road_name", ""),
                 "length_m": length,
                 "travel_time_min": travel_time,
                 "pet_c": pet,
