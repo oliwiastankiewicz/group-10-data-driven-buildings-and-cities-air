@@ -104,6 +104,15 @@ Use this when the user asks:
 - How can I walk somewhere while avoiding heat?
 - Which route has lower thermal exposure?
 
+It returns the shortest and the coolest walking route,
+their distance, walking time and mean UTCI, and how much
+longer and cooler the coolest route is.
+
+Each end must be a place name from the destination dataset
+or longitude and latitude given by the user. If the tool says
+a name is unknown or ambiguous, ask the user to clarify.
+Never invent coordinates.
+
 3. suggest_interventions
 
 Identifies ranked locations where shade interventions

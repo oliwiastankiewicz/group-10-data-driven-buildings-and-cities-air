@@ -243,6 +243,56 @@ def test_invalid_tool_arguments_are_reported_to_model(arguments, error):
     assert error in result["error"]
 
 
+def tool_result(name, arguments):
+    transport = FakeGroq(
+        FakeMessage(tool_calls=[tool_call(name, arguments)]),
+        FakeMessage("Here are the recorded results."),
+    )
+    assert ShadePathChatbot(transport).chat("Help me", "one") == "Here are the recorded results."
+    return json.loads(transport.requests[1]["messages"][-1]["content"])
+
+
+def test_coolest_path_tool_compares_real_shortest_and_coolest_routes():
+    result = tool_result("find_coolest_path", {
+        "start_name": "Lo scugnizzo", "end_lon": 7.700322, "end_lat": 45.061260,
+        "departure_time": "2026-07-08T15:00:00+02:00",
+    })
+    assert result["origin"]["name"] == "Lo scugnizzo"
+    assert result["thermal_raster_used"] == "UTCI_20260708_1500.tif"
+    shortest, coolest = result["routes"]["shortest"], result["routes"]["coolest"]
+    assert "mean_pet_c" not in coolest and coolest["steps"]
+    assert coolest["mean_utci_c"] <= shortest["mean_utci_c"]
+    assert shortest["distance_m"] <= coolest["distance_m"]
+
+
+def test_coolest_path_uses_the_requested_hour():
+    result = tool_result("find_coolest_path", {
+        "start_lon": 7.693038, "start_lat": 45.061286, "end_name": "Mamma mia",
+        "departure_time": "2026-07-08T09:00:00+02:00",
+    })
+    assert result["thermal_raster_used"] == "UTCI_20260708_0900.tif"
+
+
+@pytest.mark.parametrize("arguments", [
+    {},
+    {"destination_name": "unknown destination"},
+    {"longitude": 181, "latitude": 45},
+])
+def test_invalid_comfortable_hours_arguments_are_reported_to_model(arguments):
+    assert "error" in tool_result("comfortable_hours", arguments)
+
+
+@pytest.mark.parametrize("arguments", [
+    {},
+    {"start_name": "Lo scugnizzo", "end_name": "Lo scugnizzo"},
+    {"start_name": "no such place", "end_lon": 7.7, "end_lat": 45.06, "departure_time": "15:00"},
+    {"end_lon": 7.7, "end_lat": 45.06, "departure_time": "15:00"},
+    {"start_lon": 200, "start_lat": 45, "end_lon": 7.7, "end_lat": 45.06, "departure_time": "15:00"},
+])
+def test_invalid_coolest_path_arguments_are_reported_to_model(arguments):
+    assert "error" in tool_result("find_coolest_path", arguments)
+
+
 def test_relative_departure_time_keeps_timezone():
     reference = datetime(2026, 7, 8, 15, 0, tzinfo=ZoneInfo("Europe/Amsterdam"))
     assert (

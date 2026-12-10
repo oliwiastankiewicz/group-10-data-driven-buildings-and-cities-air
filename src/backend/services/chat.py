@@ -8,9 +8,11 @@ from threading import RLock
 import networkx as nx
 
 from ..prompts import build_system_prompt
+from ..tools import ToolValidationError, normalize_departure_time
 
 from .urban_analysis import comfortable_hours, suggest_interventions
 
+from .places import json_safe, resolve_place
 from .routing import find_destination_routes, find_coolest_path
 
 logger = logging.getLogger(__name__)
@@ -95,11 +97,21 @@ COOLEST_PATH_TOOL = {
             "The result includes ordered street-by-street steps for "
             "step-by-step route requests. "
             "Use when a user asks for the coolest way to travel "
-            "between two known locations."
+            "between two known locations. Give each end either as a "
+            "place name from the destination dataset or as longitude "
+            "and latitude."
         ),
         "parameters": {
             "type": "object",
             "properties": {
+                "start_name": {
+                    "type": "string",
+                    "description": "Known place name for the start.",
+                },
+                "end_name": {
+                    "type": "string",
+                    "description": "Known place name for the destination.",
+                },
                 "start_lon": {
                     "type": "number",
                     "description": "Starting longitude.",
@@ -126,13 +138,7 @@ COOLEST_PATH_TOOL = {
                     "description": "Currently supported travel mode.",
                 },
             },
-            "required": [
-                "start_lon",
-                "start_lat",
-                "end_lon",
-                "end_lat",
-                "departure_time",
-            ],
+            "required": ["departure_time"],
             "additionalProperties": False,
         },
     },
@@ -301,6 +307,9 @@ def compact_route_for_chat(result):
 
     for route_name, route in result.get("routes", {}).items():
         compact_route = {key: route[key] for key in route_fields if key in route}
+        # The routing raster is UTCI; present it as such to the model.
+        if "mean_pet_c" in compact_route:
+            compact_route["mean_utci_c"] = compact_route.pop("mean_pet_c")
         steps = []
 
         for edge in route.get("edges", []):
@@ -328,7 +337,7 @@ def compact_route_for_chat(result):
         compact_route["steps"] = steps
         compact["routes"][route_name] = compact_route
 
-    return compact
+    return json_safe(compact)
 
 
 def execute_routing_tool(arguments: dict, user_role: str) -> dict:
@@ -446,6 +455,21 @@ def execute_routing_tool(arguments: dict, user_role: str) -> dict:
         return {"error": ("An unexpected error occurred while calculating routes.")}
 
 
+def _endpoint(arguments: dict, prefix: str, label: str):
+    """A route end as (lon, lat, name): a known place name or coordinates."""
+    name = arguments.get(f"{prefix}_name")
+    if name:
+        place = resolve_place(name)
+        return place["longitude"], place["latitude"], place["name"]
+    lon, lat = arguments.get(f"{prefix}_lon"), arguments.get(f"{prefix}_lat")
+    if lon is None or lat is None:
+        raise ValueError(f"{label}: give a known place name or longitude and latitude.")
+    lon, lat = float(lon), float(lat)
+    if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+        raise ValueError(f"{label}: coordinates are out of range.")
+    return lon, lat, None
+
+
 # ==================================================
 # TOOL DISPATCHER
 # ==================================================
@@ -519,16 +543,27 @@ def dispatch_tool(tool_call, timezone: str, user_role: str):
             }
 
         try:
-            return find_coolest_path(
-                start_lon=float(arguments["start_lon"]),
-                start_lat=float(arguments["start_lat"]),
-                end_lon=float(arguments["end_lon"]),
-                end_lat=float(arguments["end_lat"]),
-                departure_time=arguments["departure_time"],
+            if not arguments.get("departure_time"):
+                raise ValueError("Please provide a departure time.")
+            departure_time = normalize_departure_time(
+                str(arguments["departure_time"]), timezone=timezone
+            )
+            start_lon, start_lat, start_name = _endpoint(arguments, "start", "Start")
+            end_lon, end_lat, end_name = _endpoint(arguments, "end", "Destination")
+
+            result = find_coolest_path(
+                start_lon=start_lon,
+                start_lat=start_lat,
+                end_lon=end_lon,
+                end_lat=end_lat,
+                departure_time=departure_time,
                 user_type=arguments.get("user_type", "pedestrian"),
             )
+            result["origin"]["name"] = start_name
+            result["destination"]["name"] = end_name
+            return result
 
-        except (KeyError, ValueError, nx.NetworkXNoPath) as error:
+        except (KeyError, ValueError, ToolValidationError, nx.NetworkXNoPath) as error:
             return {"error": str(error)}
 
         except FileNotFoundError as error:
