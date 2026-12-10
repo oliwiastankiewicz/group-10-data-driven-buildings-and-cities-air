@@ -201,3 +201,50 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 :root[data-contrast='high'] svg text { fill: #000; }
 
 :root[data-palette='colorblind'] .legend-route.blocked { border-top-style: dashed; }
+
+.source-link { color: #293d37; font-size: 11px; white-space: nowrap; }
+.source-viewer { @apply flex h-dvh flex-col bg-[#f5f6f4] text-[#242927]; }
+.source-header { @apply flex flex-wrap items-center justify-between gap-3 border-b border-[#d4dbd4] bg-white px-5 py-3; }
+.source-header h1 { @apply text-base font-semibold; }
+.source-header h1 span { @apply ml-2 text-xs font-normal; }
+.source-header p { @apply mt-1 text-xs; }
+.source-header a { color: #193f3b; }
+.source-layout { display: grid; grid-template-columns: minmax(0,1fr) 330px; flex: 1; min-height: 0; }
+.source-stage { position: relative; min-height: 420px; overflow: hidden; background: repeating-conic-gradient(#e9ede9 0% 25%,#f8faf8 0% 50%) 0 0/18px 18px; }
+.source-map { position: absolute; inset: 0; }
+.source-map canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.source-map canvas:focus-visible { outline: 3px solid #000; outline-offset: -4px; }
+.source-maptools { position: absolute; top: 12px; left: 12px; display: flex; gap: 4px; }
+.source-legend { position: absolute; bottom: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 9px 12px; background: #fff; border: 1px solid #bcc6bc; border-radius: 5px; font-size: 11px; pointer-events: none; }
+.source-legend span { display: inline-flex; gap: 4px; align-items: center; }
+.source-legend i { width: 12px; height: 12px; border: 1px solid #000; }
+.source-ramp { width: 110px; height: 10px; outline: 1px solid #555; }
+.source-panel { @apply min-w-0 overflow-y-auto border-l border-[#d4dbd4] bg-white p-5 text-xs leading-relaxed; }
+.source-panel h2 { @apply mb-3 text-base font-semibold; }
+.source-panel h3 { @apply mt-5 mb-2 text-sm font-semibold; }
+.source-panel p { margin: 8px 0 12px; }
+.source-panel label { display: block; margin: 12px 0; font-weight: 500; }
+.source-panel label select, .source-panel label input:not([type='checkbox']) { display: block; margin-top: 5px; width: 100%; min-width: 0; }
+.source-panel input[type='number'] { padding: 7px; border: 1px solid #b6c0b6; border-radius: 4px; }
+.source-panel .source-check { display: flex; gap: 8px; align-items: center; }
+.source-dimensions { display: flex; gap: 5px; }
+.source-dimensions [aria-pressed='true'] { background: #293d37; color: #fff; }
+.source-notice { @apply rounded border border-[#d1d9d1] bg-[#f4f6f4] p-3; }
+.source-readout, .source-hover { display: grid; gap: 4px; }
+.source-readout { padding: 12px; border: 1px solid #d1d9d1; border-radius: 4px; min-height: 50px; }
+.source-hover { position: absolute; top: 58px; left: 12px; z-index: 4; padding: 10px 12px; background: white; border: 1px solid #bcc6bc; border-radius: 4px; pointer-events: none; font-size: 12px; }
+.source-cell-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.source-message { position: absolute; inset: 90px 20px auto; padding: 16px; background: white; border: 1px solid #bbc6bb; border-radius: 5px; }
+.source-message button { display: block; margin-top: 12px; }
+:root[data-contrast='high'] .source-viewer { color: #000; background: #fff; }
+:root[data-contrast='high'] .source-viewer :is(.source-panel,.source-header,.source-notice,.source-legend,.source-hover,.source-readout,button,select,input) { border-color: #000; background-color: #fff; color: #000; }
+:root[data-contrast='high'] .source-viewer button[aria-pressed='true'] { color: #fff; background: #000; }
+:root[data-contrast='high'] .source-viewer :focus-visible { outline: 3px solid #000; box-shadow: 0 0 0 3px white; }
+@media (max-width: 760px) {
+ .source-viewer { height: auto; min-height: 100dvh; }
+ .source-layout { display: flex; flex-direction: column; }
+ .source-stage { height: 58dvh; min-height: 400px; }
+ .source-panel { overflow: visible; border-left: 0; border-top: 1px solid #d4dbd4; }
+ .source-header { padding: 12px; }
+ .workspace-toolbar .source-link { display: none; }
+}

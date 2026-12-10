@@ -5,7 +5,7 @@ import { ComparisonControl, DimensionControl } from './WorkspaceViewControls';
 import { useAnalysis } from '../state/useAnalysis';
 import { fetchConnectivity, fetchInterventions, fetchThermal } from '../api/analysis';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CityMap, CityMapHandle } from './CityMap';
 import { downloadFigure } from './exportFigure';
 import { ModePanel } from './ModePanel';
@@ -102,8 +102,9 @@ export function Workspace() {
     <main className="map-workspace" data-panel-open={panelOpen}>
       <header className="workspace-toolbar">
         <h1 className="workspace-brand">
-          Open City <span>Torino</span>
+          Open City <span>Sample data · Torino</span>
         </h1>
+        <Link className="source-link" to="/data">Supplied data</Link>
         <WorkspaceModeTabs mode={mode} onSelect={(path) => { setPanelTab('analysis'); navigate({ pathname: path, search }); }} />
         <label className="scenario-control">
           <span className="visually-hidden">Scenario</span>

@@ -17,7 +17,7 @@ it('keeps the map, inputs and conversation while switching chat and analysis', a
     return { data: { reply: 'Try the shaded route.', session_id: JSON.parse(config.data).session_id, demo_data: true }, status: 200, statusText: 'OK', headers: {}, config };
   };
   const user = userEvent.setup();
-  render(<MemoryRouter><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/thermal']}><App /></MemoryRouter>);
   const map = screen.getByLabelText('Map of central Torino');
   const canvas = map.querySelector('canvas');
   await user.selectOptions(screen.getByLabelText('Scenario'), 'typical');
@@ -41,7 +41,7 @@ it('shows pending state and prevents duplicate sends until the response arrives'
     finish = (value) => resolve({ ...value, data: { ...value.data, session_id: JSON.parse(config.data).session_id }, config });
   });
   const user = userEvent.setup();
-  render(<MemoryRouter><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/thermal']}><App /></MemoryRouter>);
   await user.click(screen.getByRole('tab', { name: 'Chat' }));
   await user.type(screen.getByLabelText('Message'), 'Help with shade');
   await user.click(screen.getByRole('button', { name: 'Send' }));
@@ -60,7 +60,7 @@ it.each([503, 0, 400])('keeps the draft after error %s and lets the user retry',
     return { data: { reply: 'Recovered reply.', session_id: JSON.parse(config.data).session_id, demo_data: true }, status: 200, statusText: 'OK', headers: {}, config };
   };
   const user = userEvent.setup();
-  render(<MemoryRouter><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/thermal']}><App /></MemoryRouter>);
   await user.click(screen.getByRole('tab', { name: 'Chat' }));
   await user.type(screen.getByLabelText('Message'), 'Please help');
   await user.click(screen.getByRole('button', { name: 'Send' }));

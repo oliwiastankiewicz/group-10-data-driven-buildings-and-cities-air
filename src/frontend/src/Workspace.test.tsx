@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 
 beforeEach(() => sessionStorage.clear());
-export function openWorkspace(path = '/') {
+export function openWorkspace(path = '/thermal') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <App />
@@ -118,7 +118,7 @@ it.each([
   ['/thermal', 'Thermal'],
   ['/connectivity', 'Connectivity'],
   ['/planning', 'Interventions'],
-  ['/', 'Thermal']
+  ['/thermal', 'Thermal']
 ])('opens legacy URL %s as the corresponding map mode', (path, label) => {
   openWorkspace(path);
   expect(screen.getByRole('tab', { name: label })).toHaveAttribute(
