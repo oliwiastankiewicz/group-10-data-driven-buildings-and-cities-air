@@ -37,7 +37,7 @@ it('offers the quick form when chat is unavailable and runs the coolest route wi
     };
   };
   const user = userEvent.setup();
-  render(<MemoryRouter><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/thermal']}><App /></MemoryRouter>);
   await user.click(screen.getByRole('tab', { name: 'Chat' }));
   const panel = screen.getByRole('tabpanel', { name: 'Chat' });
   await user.type(within(panel).getByLabelText('Message'), 'Coolest route?');
@@ -62,7 +62,7 @@ it('shows errors returned by the form service', async () => {
     status: 200, statusText: 'OK', headers: {}, config
   });
   const user = userEvent.setup();
-  render(<MemoryRouter><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/thermal']}><App /></MemoryRouter>);
   await user.click(screen.getByRole('tab', { name: 'Chat' }));
   const panel = screen.getByRole('tabpanel', { name: 'Chat' });
   await user.click(within(panel).getByRole('button', { name: 'Quick form' }));

@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom';
 import { useEffect, useRef } from "react";
 import { useAppState } from "../state/AppContext";
 export type Utility = "layers" | "settings" | "info";
@@ -161,6 +162,7 @@ export function WorkspaceUtilities({
           )}
           {utility === "info" && (
             <>
+              <p><Link to="/data">Open supplied SOLWEIG data</Link></p>
               <p>
                 Temperatures, cooling spaces, routes, intervention effects and
                 costs are deterministic sample data for Torino. No live sensor

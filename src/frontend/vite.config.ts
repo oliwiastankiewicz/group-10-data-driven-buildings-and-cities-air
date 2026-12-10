@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import {fileURLToPath} from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -8,7 +9,8 @@ const proxy = {
 };
 
 export default defineConfig({
-  server: { proxy },
+  server: { proxy, fs: { allow: [fileURLToPath(new URL('.',import.meta.url)),fileURLToPath(new URL('../../data',import.meta.url)),fileURLToPath(new URL('../backend/data/pet',import.meta.url))] } },
+  assetsInclude: ['**/*.tif'],
   preview: { proxy },
   plugins: [react(), tailwindcss()],
   test: {

@@ -7,12 +7,12 @@ from threading import RLock
 import networkx as nx
 
 from ..prompts import build_system_prompt
-from ..tools import ToolValidationError, execute_tool, normalize_departure_time, tools
+from ..tools import ToolValidationError, normalize_departure_time
 
 from .urban_analysis import comfortable_hours, suggest_interventions
 
-from .places import json_safe, resolve_place, summarize_route
-from .routing import find_coolest_path, find_destination_routes
+from .places import json_safe, resolve_place
+from .routing import find_destination_routes, find_coolest_path
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +78,66 @@ ROUTING_TOOL = {
                 "category",
                 "departure_time",
             ],
+            "additionalProperties": False,
+        },
+    },
+}
+
+COOLEST_PATH_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "find_coolest_path",
+        "description": (
+            "Calculate two alternative pedestrian routes between "
+            "a starting point and destination at a specified time: "
+            "the shortest route and the coolest route. The shortest "
+            "route minimises travel time. The coolest route minimises "
+            "thermal exposure subject to a maximum detour limit. "
+            "The result includes ordered street-by-street steps for "
+            "step-by-step route requests. "
+            "Use when a user asks for the coolest way to travel "
+            "between two known locations. Give each end either as a "
+            "place name from the destination dataset or as longitude "
+            "and latitude."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "start_name": {
+                    "type": "string",
+                    "description": "Known place name for the start.",
+                },
+                "end_name": {
+                    "type": "string",
+                    "description": "Known place name for the destination.",
+                },
+                "start_lon": {
+                    "type": "number",
+                    "description": "Starting longitude.",
+                },
+                "start_lat": {
+                    "type": "number",
+                    "description": "Starting latitude.",
+                },
+                "end_lon": {
+                    "type": "number",
+                    "description": "Destination longitude.",
+                },
+                "end_lat": {
+                    "type": "number",
+                    "description": "Destination latitude.",
+                },
+                "departure_time": {
+                    "type": "string",
+                    "description": "Departure time in ISO datetime or HH:MM format.",
+                },
+                "user_type": {
+                    "type": "string",
+                    "enum": ["pedestrian"],
+                    "description": "Currently supported travel mode.",
+                },
+            },
+            "required": ["departure_time"],
             "additionalProperties": False,
         },
     },
@@ -156,56 +216,12 @@ INTERVENTIONS_TOOL = {
 }
 
 
-COOLEST_PATH_TOOL = {
-    "type": "function",
-    "function": {
-        "name": "find_coolest_path",
-        "description": (
-            "Compare the shortest and the coolest walking route between "
-            "two points in the study area at a departure time, using the "
-            "modelled UTCI map. Give each end either as a place name from "
-            "the destination dataset or as longitude and latitude."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "start_name": {"type": "string", "description": "Known place name for the start."},
-                "start_lon": {"type": "number", "description": "Start longitude."},
-                "start_lat": {"type": "number", "description": "Start latitude."},
-                "end_name": {"type": "string", "description": "Known place name for the destination."},
-                "end_lon": {"type": "number", "description": "Destination longitude."},
-                "end_lat": {"type": "number", "description": "Destination latitude."},
-                "departure_time": {
-                    "type": "string",
-                    "description": "Departure time, for example 15:00 or an ISO datetime.",
-                },
-            },
-            "required": ["departure_time"],
-            "additionalProperties": False,
-        },
-    },
-}
-
-
-# Keep the existing tools, except the outdated dummy implementations.
-BASE_TOOLS = [
-    tool
-    for tool in tools
-    if tool.get("function", {}).get("name")
-    not in {
-        "suggest_interventions",
-        "comfortable_hours",
-        "find_coolest_path",
-    }
-]
-
-ALL_TOOLS = BASE_TOOLS + [
+ALL_TOOLS = [
     ROUTING_TOOL,
     COOLEST_PATH_TOOL,
     COMFORTABLE_HOURS_TOOL,
     INTERVENTIONS_TOOL,
 ]
-
 
 
 # ==================================================
@@ -224,6 +240,68 @@ class ChatProviderError(Exception):
 # ==================================================
 # ROUTING TOOL EXECUTION
 # ==================================================
+
+
+def compact_route_for_chat(result):
+    """Keep only the information the chatbot needs to explain the routes."""
+
+    route_fields = [
+        "distance_m",
+        "travel_time_min",
+        "mean_utci_c",
+        "mean_pet_c",
+    ]
+
+    compact = {
+        key: result[key]
+        for key in [
+            "departure_time",
+            "user_type",
+            "thermal_raster_used",
+            "pet_raster_used",
+            "comparison",
+        ]
+        if key in result
+    }
+
+    compact["origin"] = result.get("origin")
+    compact["destination"] = result.get("destination")
+
+    compact["routes"] = {}
+
+    for route_name, route in result.get("routes", {}).items():
+        compact_route = {key: route[key] for key in route_fields if key in route}
+        # The routing raster is UTCI; present it as such to the model.
+        if "mean_pet_c" in compact_route:
+            compact_route["mean_utci_c"] = compact_route.pop("mean_pet_c")
+        steps = []
+
+        for edge in route.get("edges", []):
+            road_name = edge.get("road_name") or "Unnamed road segment"
+            distance_m = edge.get("length_m", 0)
+            travel_time_min = edge.get("travel_time_min", 0)
+
+            if (
+                steps
+                and steps[-1]["road_name"] == road_name
+                and road_name != "Unnamed road segment"
+            ):
+                steps[-1]["distance_m"] += distance_m
+                steps[-1]["travel_time_min"] += travel_time_min
+            else:
+                steps.append(
+                    {
+                        "step": len(steps) + 1,
+                        "road_name": road_name,
+                        "distance_m": distance_m,
+                        "travel_time_min": travel_time_min,
+                    }
+                )
+
+        compact_route["steps"] = steps
+        compact["routes"][route_name] = compact_route
+
+    return json_safe(compact)
 
 
 def execute_routing_tool(arguments: dict, user_role: str) -> dict:
@@ -342,6 +420,7 @@ def execute_routing_tool(arguments: dict, user_role: str) -> dict:
 
 
 def _endpoint(arguments: dict, prefix: str, label: str):
+    """A route end as (lon, lat, name): a known place name or coordinates."""
     name = arguments.get(f"{prefix}_name")
     if name:
         place = resolve_place(name)
@@ -353,59 +432,6 @@ def _endpoint(arguments: dict, prefix: str, label: str):
     if not (-180 <= lon <= 180 and -90 <= lat <= 90):
         raise ValueError(f"{label}: coordinates are out of range.")
     return lon, lat, None
-
-
-def execute_coolest_path_tool(arguments: dict, timezone: str, user_role: str) -> dict:
-    """Shortest vs coolest walking route between two points (real data)."""
-
-    if user_role == "delivery_driver":
-        return {
-            "error": (
-                "Delivery-driver routing is not fully implemented yet. "
-                "The current routing engine supports pedestrian routing."
-            )
-        }
-
-    try:
-        if not arguments.get("departure_time"):
-            raise ValueError("Please provide a departure time.")
-        departure_time = normalize_departure_time(
-            str(arguments["departure_time"]), timezone=timezone
-        )
-        start_lon, start_lat, start_name = _endpoint(arguments, "start", "Start")
-        end_lon, end_lat, end_name = _endpoint(arguments, "end", "Destination")
-
-        result = find_coolest_path(
-            start_lon=start_lon,
-            start_lat=start_lat,
-            end_lon=end_lon,
-            end_lat=end_lat,
-            departure_time=departure_time,
-        )
-    except (ValueError, ToolValidationError, nx.NetworkXNoPath) as error:
-        return {"error": str(error)}
-    except FileNotFoundError as error:
-        logger.exception("Routing data file could not be found.")
-        return {"error": f"Routing data unavailable: {error}"}
-    except Exception:
-        logger.exception("Unexpected coolest-path error.")
-        return {"error": "An unexpected error occurred while calculating the route."}
-
-    comparison = result["comparison"]
-    return json_safe({
-        "start": {"name": start_name, **result["origin"]},
-        "destination": {"name": end_name, **result["destination"]},
-        "departure_time": departure_time,
-        "thermal_raster": result["thermal_raster_used"],
-        "thermal_indicator": "mean UTCI along the route (°C)",
-        "shortest_route": summarize_route(result["routes"]["shortest"]),
-        "coolest_route": summarize_route(result["routes"]["coolest"]),
-        "comparison": {
-            "additional_distance_m": comparison["additional_distance_m"],
-            "additional_travel_time_min": comparison["additional_travel_time_min"],
-            "utci_difference_c": comparison["thermal_difference_c"],
-        },
-    })
 
 
 # ==================================================
@@ -435,9 +461,6 @@ def dispatch_tool(tool_call, timezone: str, user_role: str):
     # New destination-routing tool.
     if tool_name == "find_destination_routes":
         return execute_routing_tool(arguments, user_role)
-
-    if tool_name == "find_coolest_path":
-        return execute_coolest_path_tool(arguments, timezone, user_role)
 
     if tool_name == "comfortable_hours":
         try:
@@ -469,8 +492,49 @@ def dispatch_tool(tool_call, timezone: str, user_role: str):
             logger.exception("Intervention analysis failed.")
             return {"error": "Could not retrieve intervention candidates."}
 
+    if tool_name == "find_coolest_path":
+
+        if user_role == "delivery_driver":
+            return {
+                "error": (
+                    "Delivery-driver routing is not implemented yet. "
+                    "The current routing engine supports pedestrian routing."
+                )
+            }
+
+        try:
+            if not arguments.get("departure_time"):
+                raise ValueError("Please provide a departure time.")
+            departure_time = normalize_departure_time(
+                str(arguments["departure_time"]), timezone=timezone
+            )
+            start_lon, start_lat, start_name = _endpoint(arguments, "start", "Start")
+            end_lon, end_lat, end_name = _endpoint(arguments, "end", "Destination")
+
+            result = find_coolest_path(
+                start_lon=start_lon,
+                start_lat=start_lat,
+                end_lon=end_lon,
+                end_lat=end_lat,
+                departure_time=departure_time,
+                user_type=arguments.get("user_type", "pedestrian"),
+            )
+            result["origin"]["name"] = start_name
+            result["destination"]["name"] = end_name
+            return result
+
+        except (KeyError, ValueError, ToolValidationError, nx.NetworkXNoPath) as error:
+            return {"error": str(error)}
+
+        except FileNotFoundError as error:
+            return {"error": f"Routing data unavailable: {error}"}
+
+        except Exception:
+            logger.exception("Shortest vs coolest route calculation failed.")
+            return {"error": "Could not calculate the alternative routes."}
+
     # Existing ShadePath tools.
-    return execute_tool(tool_call, timezone)
+    return {"error": f"Unknown tool: {tool_name}"}
 
 
 # ==================================================
@@ -635,7 +699,11 @@ class ShadePathChatbot:
                     return answer
 
                 # Execute every requested tool call.
+
+                # Execute every requested tool call.
                 for tool_call in assistant_message.tool_calls:
+
+                    tool_name = tool_call.function.name
 
                     result = dispatch_tool(
                         tool_call=tool_call,
@@ -643,12 +711,18 @@ class ShadePathChatbot:
                         user_role=user_role,
                     )
 
+                    # Reduce the Q2 result before sending it back to Groq.
+                    if tool_name == "find_coolest_path" and "error" not in result:
+                        result_for_chat = compact_route_for_chat(result)
+                    else:
+                        result_for_chat = result
+
                     messages.append(
                         {
                             "role": "tool",
                             "tool_call_id": tool_call.id,
                             "content": json.dumps(
-                                result,
+                                result_for_chat,
                                 ensure_ascii=False,
                                 default=str,
                             ),
