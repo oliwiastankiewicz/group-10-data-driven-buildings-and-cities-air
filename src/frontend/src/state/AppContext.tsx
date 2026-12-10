@@ -18,6 +18,8 @@ export type LayerName =
 export type LayerState = Record<LayerName, boolean>;
 
 interface AppContextValue {
+  highContrast: boolean;
+  setHighContrast: (value: boolean) => void;
   scenario: string;
   hour: number;
   threshold: number;
@@ -73,6 +75,14 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [highContrast, setHighContrastState] = useState(() => readStorage('oc.highContrast') === 'true');
+  const setHighContrast = (value: boolean) => {
+    setHighContrastState(value);
+    writeStorage('oc.highContrast', String(value));
+  };
+  useEffect(() => {
+    document.documentElement.dataset.contrast = highContrast ? 'high' : 'standard';
+  }, [highContrast]);
   const [scenario, setScenarioState] = useState<string>(() => {
     return readStorage('oc.scenario') ?? 'heatwave';
   });
@@ -111,6 +121,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setHour(15);
     setThreshold(defaultThreshold);
     setUnit('C');
+    setHighContrast(false);
     setActiveInterventions([]);
     setLayers({
       thermal: true,
@@ -160,6 +171,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider
       value={{
+        highContrast,
+        setHighContrast,
         unit,
         setUnit,
         temperature,

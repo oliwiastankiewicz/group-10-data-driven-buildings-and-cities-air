@@ -184,3 +184,18 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 
 .map-hover { @apply absolute left-16 top-32 z-20 max-w-72 rounded border border-[#d4dbd4] bg-white px-4 py-3 text-xs shadow-sm pointer-events-none; }
 .map-hover .selection-readout { margin: 0; border: 0; padding: 0; }
+
+/* Explicit surfaces avoid translucent backgrounds weakening contrast. */
+:root[data-contrast='high'] { --color-primary: #000; --ink-3: #000; color: #000; background: #fff; }
+:root[data-contrast='high'] .map-workspace * { color: #000 !important; border-color: #000; transition: none; }
+:root[data-contrast='high'] :is(.workspace-toolbar, .workspace-panel, .utility-popover, .workspace-timeline, .map-legend, .map-hover, .analysis-fetch-state, .mode-tabs, .chat-panel, textarea, input, select, button) { background: #fff; }
+:root[data-contrast='high'] :is(button, select, textarea, input) { border-color: #000; accent-color: #000; }
+:root[data-contrast='high'] button { border-width: 1px; border-style: solid; }
+:root[data-contrast='high'] button:is([aria-selected='true'], [aria-pressed='true'], [aria-expanded='true']) { background: #000; color: #fff !important; }
+:root[data-contrast='high'] button:is([aria-selected='true'], [aria-pressed='true'], [aria-expanded='true']) * { color: #fff !important; }
+:root[data-contrast='high'] button:disabled { opacity: 1; border-style: dashed; }
+:root[data-contrast='high'] :focus-visible { outline: 3px solid #000; outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
+:root[data-contrast='high'] .mlabel { background: #fff; padding: 2px 3px; text-shadow: none; }
+:root[data-contrast='high'] .timeline__handle { background: #000; box-shadow: 0 0 0 2px #fff; }
+:root[data-contrast='high'] .temperature-ramp { outline: 1px solid #000; }
+:root[data-contrast='high'] svg text { fill: #000; }

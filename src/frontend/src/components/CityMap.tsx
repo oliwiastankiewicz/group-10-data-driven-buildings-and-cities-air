@@ -1,3 +1,4 @@
+import { HIGH_CONTRAST_COLORS } from './mapPresentation';
 import { useState, useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
 import { type MapFeature, pickMapFeature } from './mapPicking';
 import { FeatureReadout } from './FeatureReadout';
@@ -111,9 +112,10 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
 ) {
   const [hover, setHover] = useState<MapFeature | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const { scenario, hour, threshold, layers } = useAppState();
+  const { scenario, hour, threshold, layers, highContrast } = useAppState();
 
   const stateRef = useRef({
+    highContrast,
     scenario,
     hour,
     threshold,
@@ -125,6 +127,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
     analysis
   });
   stateRef.current = {
+    highContrast,
     scenario,
     hour,
     threshold,
@@ -159,7 +162,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
   useEffect(() => {
     setHover(null);
     refreshFnRef.current();
-  }, [analysis, mods.air, mods.node, mods.route, mods.sample, scenario, hour, threshold]);
+  }, [highContrast, analysis, mods.air, mods.node, mods.route, mods.sample, scenario, hour, threshold]);
 
   useEffect(() => {
     setHover(null);
@@ -460,6 +463,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
       const nodeMeshes: Record<
         string,
         {
+          halo: THREE.Mesh;
           ring: THREE.Mesh;
           dot: THREE.Mesh;
           outline: THREE.Mesh;
@@ -523,7 +527,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           }
         });
         nodeGroup.add(g);
-        nodeMeshes[n.id] = { ring, dot, outline };
+        nodeMeshes[n.id] = { halo, ring, dot, outline };
       });
 
       const homeGroup = new THREE.Group();
@@ -559,6 +563,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
 
       const refreshScene = () => {
         const s = stateRef.current;
+        const colors = s.highContrast ? HIGH_CONTRAST_COLORS : PALETTE;
         const d = s.analysis ?? derive(s.scenario, s.hour, s.threshold, s.mods);
         const og = ovCanvas.getContext('2d');
 
@@ -588,22 +593,31 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         d.nodes.forEach((n) => {
           const m = nodeMeshes[n.id];
           if (!m) return;
-          const col = n.usable ? PALETTE.route : PALETTE.barrier;
+          // Transparent objects sort after the thermal overlay, while remaining fully opaque.
+          [m.halo, m.ring, m.dot, m.outline].forEach(mesh => {
+            (mesh.material as THREE.MeshBasicMaterial).transparent = s.highContrast;
+          });
+          const col = n.usable ? colors.route : colors.barrier;
           (m.ring.material as THREE.MeshBasicMaterial).color.set(col);
           (m.dot.material as THREE.MeshBasicMaterial).color.set(col);
+          (m.outline.material as THREE.MeshBasicMaterial).color.set(colors.ink);
           m.outline.visible = s.selectedNodeId === n.id;
         });
 
         d.routes.forEach((r) => {
           const rm = routeMeshes.find((x) => x.id === r.id);
           if (!rm) return;
+          rm.mat.transparent = s.highContrast;
+          (rm.outline.material as THREE.MeshBasicMaterial).transparent = s.highContrast;
           const passable = r.passable;
-          rm.mat.color.set(passable ? PALETTE.route : PALETTE.barrier);
+          rm.mat.color.set(passable ? colors.route : colors.barrier);
           rm.mesh.visible = passable
             ? s.layers.routes && s.showOpenRoutes
             : s.layers.barriers && s.layers.routes;
           const selected = s.selectedRouteId === r.id;
-          rm.outline.visible = rm.mesh.visible && selected;
+          (rm.outline.material as THREE.MeshBasicMaterial).color.set(selected ? colors.ink : '#ffffff');
+          rm.outline.visible = rm.mesh.visible && (selected || s.highContrast);
+          rm.outline.renderOrder = selected ? 7 : 5;
           rm.mesh.renderOrder = selected ? 8 : 6;
         });
       };
@@ -856,6 +870,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         );
 
         const st = stateRef.current;
+        const colors = st.highContrast ? HIGH_CONTRAST_COLORS : PALETTE;
         const d = st.analysis ?? derive(st.scenario, st.hour, st.threshold, st.mods);
 
         if (st.layers.thermal) {
@@ -937,12 +952,17 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
               if (i) g.lineTo(X(p[0]), Y(p[1]));
               else g.moveTo(X(p[0]), Y(p[1]));
             });
+            if (st.highContrast) {
+              g.strokeStyle = '#ffffff';
+              g.lineWidth = 9;
+              g.stroke();
+            }
             if (route === selected) {
-              g.strokeStyle = PALETTE.ink;
+              g.strokeStyle = colors.ink;
               g.lineWidth = 7;
               g.stroke();
             }
-            g.strokeStyle = route.passable ? PALETTE.route : PALETTE.barrier;
+            g.strokeStyle = route.passable ? colors.route : colors.barrier;
             g.lineWidth = route === selected || route.passable ? 3.4 : 1.6;
             g.stroke();
           };
@@ -954,20 +974,20 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           d.nodes.forEach((n) => {
             if (st.selectedNodeId === n.id) {
               g.beginPath();
-              g.strokeStyle = PALETTE.ink;
+              g.strokeStyle = colors.ink;
               g.lineWidth = 2.5;
               g.arc(X(n.x), Y(n.z), 11, 0, Math.PI * 2);
               g.stroke();
             }
             g.beginPath();
-            g.fillStyle = PALETTE.canvas;
+            g.fillStyle = colors.canvas;
             g.arc(X(n.x), Y(n.z), 7, 0, Math.PI * 2);
             g.fill();
             g.lineWidth = 1.6;
-            g.strokeStyle = n.usable ? PALETTE.route : PALETTE.barrier;
+            g.strokeStyle = n.usable ? colors.route : colors.barrier;
             g.stroke();
             g.beginPath();
-            g.fillStyle = n.usable ? PALETTE.route : PALETTE.barrier;
+            g.fillStyle = n.usable ? colors.route : colors.barrier;
             g.arc(X(n.x), Y(n.z), 2.6, 0, Math.PI * 2);
             g.fill();
           });
