@@ -5,7 +5,7 @@ import { decodeRaster, cellAt, cellCenter, validateNetwork } from './raster';
 
 it('decodes the supplied real UTCI grid and round-trips projected pixel centers', async () => {
   const b = readFileSync(
-    resolve(process.cwd(), '../../data/outputs/UTCI/UTCI_20260708_1500.tif')
+    resolve(process.cwd(), '../backend/data/pet/UTCI_20260708_1500.tif')
   );
   const g = await decodeRaster(
     b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
