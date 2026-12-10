@@ -1,0 +1,484 @@
+"""Conversation orchestration, independent of HTTP and client construction."""
+
+import json
+import logging
+from threading import RLock
+
+import networkx as nx
+
+from ..prompts import build_system_prompt
+from ..tools import execute_tool, tools
+
+from .routing import find_destination_routes
+
+logger = logging.getLogger(__name__)
+
+MAX_TOOL_ROUNDS = 5
+MAX_HISTORY_MESSAGES = 40
+
+VALID_ROLES = {
+    "citizen",
+    "delivery_driver",
+    "urban_planner",
+}
+
+
+# ==================================================
+# ROUTING TOOL DEFINITION
+# ==================================================
+
+ROUTING_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "find_destination_routes",
+        "description": (
+            "Find nearby destinations of a requested category "
+            "and calculate the coolest and balanced walking routes "
+            "from the user's starting location. Use this tool when "
+            "a user asks for nearby restaurants, grocery stores, "
+            "or schools and wants route recommendations."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "origin_lon": {
+                    "type": "number",
+                    "description": "Longitude of the starting location.",
+                },
+                "origin_lat": {
+                    "type": "number",
+                    "description": "Latitude of the starting location.",
+                },
+                "category": {
+                    "type": "string",
+                    "enum": [
+                        "restaurant",
+                        "grocery",
+                        "school",
+                    ],
+                    "description": "Destination category.",
+                },
+                "departure_time": {
+                    "type": "string",
+                    "description": (
+                        "Departure time, preferably in HH:MM " "or ISO datetime format."
+                    ),
+                },
+                "top_n": {
+                    "type": "integer",
+                    "description": "Maximum number of destinations to return.",
+                },
+            },
+            "required": [
+                "origin_lon",
+                "origin_lat",
+                "category",
+                "departure_time",
+            ],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+# Combine the existing tools with the routing tool.
+ALL_TOOLS = list(tools) + [ROUTING_TOOL]
+
+
+# ==================================================
+# EXCEPTIONS
+# ==================================================
+
+
+class ChatUnavailable(Exception):
+    """The chat service cannot currently accept a request."""
+
+
+class ChatProviderError(Exception):
+    """An external provider failed without exposing its details."""
+
+
+# ==================================================
+# ROUTING TOOL EXECUTION
+# ==================================================
+
+
+def execute_routing_tool(arguments: dict, user_role: str) -> dict:
+    """
+    Execute the destination-routing function.
+
+    The current routing implementation is pedestrian-focused.
+    Delivery-driver routing is rejected until vehicle speeds,
+    road access restrictions and vehicle-specific rules are added.
+    """
+
+    if user_role == "delivery_driver":
+        return {
+            "error": (
+                "Delivery-driver routing is not fully implemented yet. "
+                "The current routing engine supports pedestrian routing."
+            )
+        }
+
+    required_arguments = [
+        "origin_lon",
+        "origin_lat",
+        "category",
+        "departure_time",
+    ]
+
+    missing = [key for key in required_arguments if key not in arguments]
+
+    if missing:
+        return {"error": f"Missing required routing arguments: {missing}"}
+
+    try:
+        origin_lon = float(arguments["origin_lon"])
+        origin_lat = float(arguments["origin_lat"])
+
+        if not (-180 <= origin_lon <= 180):
+            raise ValueError("Longitude must be between -180 and 180.")
+
+        if not (-90 <= origin_lat <= 90):
+            raise ValueError("Latitude must be between -90 and 90.")
+
+        category = str(arguments["category"]).strip().lower()
+
+        departure_time = str(arguments["departure_time"]).strip()
+
+        top_n = int(arguments.get("top_n", 2))
+
+        if not 1 <= top_n <= 10:
+            raise ValueError("top_n must be between 1 and 10.")
+
+        results = find_destination_routes(
+            origin_lon=origin_lon,
+            origin_lat=origin_lat,
+            category=category,
+            departure_time=departure_time,
+            user_type="pedestrian",
+            top_n=top_n,
+        )
+
+        if not results:
+            return {
+                "message": (
+                    f"No reachable destinations found in category "
+                    f"'{category}'. Try another category or starting location."
+                ),
+                "destinations": [],
+            }
+
+        # Return only the information the chatbot needs.
+        # Avoid sending every road coordinate and node to Groq.
+        destinations = []
+
+        for result in results:
+
+            coolest = result["coolest_route"]
+            balanced = result["balanced_route"]
+
+            destinations.append(
+                {
+                    "destination": result["destination"],
+                    "coolest_route": {
+                        "distance_m": coolest["distance_m"],
+                        "travel_time_min": coolest["travel_time_min"],
+                        "mean_pet_c": coolest["mean_pet_c"],
+                        "origin_snap_m": coolest["origin_snap_m"],
+                        "destination_snap_m": coolest["destination_snap_m"],
+                        "geometry": coolest["geometry"],
+                    },
+                    "balanced_route": {
+                        "distance_m": balanced["distance_m"],
+                        "travel_time_min": balanced["travel_time_min"],
+                        "mean_pet_c": balanced["mean_pet_c"],
+                    },
+                    "thermal_raster": result["pet_raster_used"],
+                }
+            )
+
+        return {
+            "message": "Destination routes calculated successfully.",
+            "category": category,
+            "departure_time": departure_time,
+            "number_of_results": len(destinations),
+            "destinations": destinations,
+        }
+
+    except (ValueError, nx.NetworkXNoPath) as error:
+        return {"error": str(error)}
+
+    except FileNotFoundError as error:
+        logger.exception("Routing data file could not be found.")
+        return {"error": f"Routing data unavailable: {error}"}
+
+    except Exception:
+        logger.exception("Unexpected routing error.")
+        return {"error": ("An unexpected error occurred while calculating routes.")}
+
+
+# ==================================================
+# TOOL DISPATCHER
+# ==================================================
+
+
+def dispatch_tool(tool_call, timezone: str, user_role: str):
+    """
+    Send a tool call to the correct Python function.
+
+    Routing calls go to routing.py.
+    Existing tool calls go to tools.py.
+    """
+
+    tool_name = tool_call.function.name
+
+    try:
+        arguments = json.loads(tool_call.function.arguments or "{}")
+
+        if not isinstance(arguments, dict):
+            raise ValueError("Tool arguments must be a JSON object.")
+
+    except (json.JSONDecodeError, ValueError) as error:
+        return {"error": f"Invalid tool arguments: {error}"}
+
+    # New destination-routing tool.
+    if tool_name == "find_destination_routes":
+        return execute_routing_tool(arguments, user_role)
+
+    # Existing ShadePath tools.
+    return execute_tool(tool_call, timezone)
+
+
+# ==================================================
+# CHATBOT CLASS
+# ==================================================
+
+
+class ShadePathChatbot:
+
+    def __init__(
+        self,
+        client,
+        model="openai/gpt-oss-120b",
+        timezone="Europe/Amsterdam",
+    ):
+        self.client = client
+        self.model = model
+        self.timezone = timezone
+
+        self.sessions = {}
+
+        self._lock = RLock()
+
+    # --------------------------------------------------
+    # SESSION MANAGEMENT
+    # --------------------------------------------------
+
+    def get_session(
+        self,
+        session_id: str,
+        user_role: str,
+    ) -> list:
+
+        if user_role not in VALID_ROLES:
+            raise ValueError(f"Invalid user role: {user_role}")
+
+        if session_id not in self.sessions:
+
+            if len(self.sessions) >= 128:
+                raise ChatUnavailable(
+                    "Conversation capacity reached; restart the local server."
+                )
+
+            self.sessions[session_id] = {
+                "role": user_role,
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": build_system_prompt(
+                            user_role,
+                            self.timezone,
+                        ),
+                    }
+                ],
+            }
+
+        session = self.sessions[session_id]
+
+        # Update the role instructions if the role changes.
+        if session["role"] != user_role:
+
+            session["role"] = user_role
+
+            session["messages"][0] = {
+                "role": "system",
+                "content": build_system_prompt(
+                    user_role,
+                    self.timezone,
+                ),
+            }
+
+        return session["messages"]
+
+    # --------------------------------------------------
+    # CONVERSATION HISTORY
+    # --------------------------------------------------
+
+    def trim_history(self, messages: list):
+        """
+        Trim old conversation turns without cutting into
+        an assistant tool-call / tool-response sequence.
+        """
+
+        while len(messages) > MAX_HISTORY_MESSAGES:
+
+            next_user_index = next(
+                (
+                    index
+                    for index, message in enumerate(messages[2:], start=2)
+                    if message.get("role") == "user"
+                ),
+                None,
+            )
+
+            if next_user_index is None:
+                break
+
+            del messages[1:next_user_index]
+
+    # --------------------------------------------------
+    # MAIN CHAT FUNCTION
+    # --------------------------------------------------
+
+    def _chat(
+        self,
+        user_message: str,
+        session_id: str = "default",
+        user_role: str = "citizen",
+    ) -> str:
+
+        if not isinstance(user_message, str) or not user_message.strip():
+            return "Please enter a message."
+
+        messages = self.get_session(
+            session_id,
+            user_role,
+        )
+
+        # Refresh the system prompt and current time on every turn.
+        messages[0] = {
+            "role": "system",
+            "content": build_system_prompt(
+                user_role,
+                self.timezone,
+            ),
+        }
+
+        turn_start = len(messages)
+
+        messages.append(
+            {
+                "role": "user",
+                "content": user_message.strip(),
+            }
+        )
+
+        try:
+
+            # Allow several rounds of tool calls.
+            for _ in range(MAX_TOOL_ROUNDS):
+
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    tools=ALL_TOOLS,
+                    tool_choice="auto",
+                )
+
+                assistant_message = response.choices[0].message
+
+                messages.append(assistant_message.model_dump(exclude_none=True))
+
+                # No more tool calls: return the normal answer.
+                if not assistant_message.tool_calls:
+
+                    answer = assistant_message.content or (
+                        "I couldn't generate a response."
+                    )
+
+                    self.trim_history(messages)
+
+                    return answer
+
+                # Execute every requested tool call.
+                for tool_call in assistant_message.tool_calls:
+
+                    result = dispatch_tool(
+                        tool_call=tool_call,
+                        timezone=self.timezone,
+                        user_role=user_role,
+                    )
+
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": json.dumps(
+                                result,
+                                ensure_ascii=False,
+                                default=str,
+                            ),
+                        }
+                    )
+
+            # Prevent endless tool-calling loops.
+            logger.warning("Maximum tool rounds reached.")
+
+            answer = (
+                "I couldn't complete the request after several "
+                "tool operations. Please try simplifying your request."
+            )
+
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": answer,
+                }
+            )
+
+            self.trim_history(messages)
+
+            return answer
+
+        except Exception:
+
+            logger.exception("Chat provider request failed.")
+
+            # Remove the incomplete turn so it cannot corrupt
+            # the next conversation.
+            del messages[turn_start:]
+
+            raise ChatProviderError(
+                "The chat provider is temporarily unavailable."
+            ) from None
+
+    # --------------------------------------------------
+    # PUBLIC CHAT METHOD
+    # --------------------------------------------------
+
+    def chat(
+        self,
+        user_message: str,
+        session_id: str = "default",
+        user_role: str = "citizen",
+    ) -> str:
+
+        # Prevent simultaneous turns from interleaving histories.
+        with self._lock:
+
+            return self._chat(
+                user_message,
+                session_id,
+                user_role,
+            )

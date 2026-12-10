@@ -1,3 +1,5 @@
+import demoCity from '../../../../data/demo-city.json';
+
 /* ============================================================
    OPEN CITY — shared scenario + geometry data
    All figures are SIMULATED sample values for a design prototype.
@@ -164,41 +166,7 @@ export function tempColor(t: number): string {
   return 'rgb(198,91,75)';
 }
 
-export const scenarios: Scenario[] = [
-  {
-    id: 'heatwave',
-    label: 'Heatwave',
-    sub: 'SIM 01 · clear sky · low wind',
-    date: '14 Aug',
-    curve: [
-      25.4, 24.9, 24.5, 24.2, 24.0, 23.9, 23.8, 25.2, 27.4, 29.6, 31.6,
-      33.4, 34.9, 35.9, 36.3, 36.4, 36.1, 35.2, 33.8, 32.1, 30.2, 28.7,
-      27.4, 26.3, 25.4
-    ]
-  },
-  {
-    id: 'typical',
-    label: 'Typical summer',
-    sub: 'SIM 02 · clear sky · moderate wind',
-    date: '03 Jul',
-    curve: [
-      21.6, 21.2, 20.9, 20.7, 20.6, 20.5, 20.6, 22.0, 24.2, 26.4, 28.3,
-      29.7, 30.9, 31.6, 31.9, 32.0, 31.6, 30.6, 29.2, 27.5, 25.8, 24.4,
-      23.2, 22.4, 21.8
-    ]
-  },
-  {
-    id: 'breeze',
-    label: 'Heatwave + breeze',
-    sub: 'SIM 03 · clear sky · river breeze',
-    date: '14 Aug',
-    curve: [
-      25.1, 24.7, 24.3, 24.0, 23.8, 23.7, 23.6, 24.8, 26.7, 28.6, 30.2,
-      31.6, 32.9, 33.8, 34.2, 34.1, 33.4, 32.0, 30.2, 28.2, 26.4, 25.1,
-      24.2, 23.6, 23.0
-    ]
-  }
-];
+export const scenarios: Scenario[] = demoCity.scenarios as Scenario[];
 
 export function getScenario(id: string): Scenario {
   return scenarios.find((s) => s.id === id) ?? scenarios[0];
@@ -232,93 +200,13 @@ export const places: PlaceLabel[] = [
   { name: 'HOME', x: -30, z: -18, tone: 'ink' }
 ];
 
-export const nodes: CoolingNodeSpec[] = [
-  { id: 'n01', name: 'Piazza Castello', kind: 'square', x: 0, z: 0, shade: 0.5, area: 'Centro' },
-  { id: 'n02', name: 'Portici di Via Po', kind: 'arcade', x: 8, z: -12, shade: -4.6, area: 'Centro' },
-  { id: 'n03', name: 'Parco del Valentino', kind: 'park', x: 34, z: 33, shade: -5.4, area: 'San Salvario' },
-  { id: 'n04', name: 'Giardini Reali', kind: 'park', x: -20, z: -16, shade: -5.0, area: 'Centro' },
-  { id: 'n05', name: 'Piazza Vittorio Veneto', kind: 'square', x: 20, z: 18, shade: 0.4, area: 'Vanchiglia' },
-  { id: 'n06', name: 'Biblioteca Civica', kind: 'refuge', x: -32, z: -6, shade: -5.2, area: 'Cit Turin' },
-  { id: 'n07', name: 'Piazza San Carlo', kind: 'square', x: -6, z: 22, shade: 0.2, area: 'Centro' },
-  { id: 'n08', name: 'Portici Corso Vittorio', kind: 'arcade', x: -26, z: 10, shade: -4.8, area: 'Centro' },
-  { id: 'n09', name: 'Giardini Cavour', kind: 'park', x: 1, z: -35, shade: -5.0, area: 'Centro' },
-  { id: 'n10', name: 'Porta Palazzo market', kind: 'square', x: -44, z: -29, shade: 0.8, area: 'Aurora' },
-  { id: 'n11', name: 'Centro Anziani', kind: 'refuge', x: 34, z: -18, shade: -5.4, area: 'Vanchiglia' },
-  { id: 'n12', name: 'Scuola San Salvario', kind: 'refuge', x: 12, z: 36, shade: -5.2, area: 'San Salvario' }
-];
+export const nodes: CoolingNodeSpec[] = demoCity.nodes as CoolingNodeSpec[];
 
-export const routes: RouteSpec[] = [
-  {
-    id: 'r1',
-    from: 'Home',
-    to: 'n01',
-    name: 'Home → Piazza Castello',
-    label: 'Via Po porticoes',
-    exposure: -4.8,
-    length: 620,
-    path: [[-30, -18], [-30, -10], [-2, -10], [-2, 2], [0, 2], [0, 0]]
-  },
-  {
-    id: 'r2',
-    from: 'n01',
-    to: 'n03',
-    name: 'Piazza → Parco del Valentino',
-    label: 'Corso Vittorio Emanuele',
-    exposure: -2.2,
-    length: 1480,
-    path: [[0, 2], [26, 2], [26, 26], [34, 26], [34, 33]]
-  },
-  {
-    id: 'r3',
-    from: 'n01',
-    to: 'n04',
-    name: 'Piazza → Giardini Reali',
-    label: 'Piazza Castello crossing',
-    exposure: -1.0,
-    length: 540,
-    path: [[0, 0], [-2, 2], [-2, -10], [-16, -10], [-16, -16], [-20, -16]]
-  },
-  {
-    id: 'r4',
-    from: 'n03',
-    to: 'n05',
-    name: 'Valentino → Piazza Vittorio',
-    label: 'Riverside canopy',
-    exposure: -4.5,
-    length: 980,
-    path: [[34, 33], [34, 26], [20, 26], [20, 18]]
-  },
-  {
-    id: 'r5',
-    from: 'n01',
-    to: 'n11',
-    name: 'Piazza → Centro Anziani',
-    label: 'Via della Rocca',
-    exposure: -0.6,
-    length: 1120,
-    path: [[0, 2], [26, 2], [26, -18], [34, -18]]
-  }
-];
+export const routes: RouteSpec[] = demoCity.routes as RouteSpec[];
 
 export const home = { id: 'home', name: 'Home · San Salvario', x: -30, z: -18 };
 
-const samples = (() => {
-  const rnd = mulberry32(1471);
-  const out: Array<{ off: number }> = [];
-
-  for (let i = 0; i < 84; i++) {
-    const r = rnd();
-    const off =
-      r < 0.36
-        ? -5.6 + rnd() * 1.6
-        : r < 0.74
-          ? -2.6 + rnd() * 2.4
-          : 0.2 + rnd() * 1.8;
-    out.push({ off });
-  }
-
-  return out;
-})();
+const samples = demoCity.sampleOffsets;
 
 export function usabilityShare(
   air: number,
@@ -459,56 +347,7 @@ export function dayProfile(
   return out;
 }
 
-export const interventions: Intervention[] = [
-  {
-    id: 'shade',
-    title: 'Shade sails over Piazza Castello',
-    where: 'Piazza Castello · 1.6 ha',
-    tag: 'SHADE',
-    air: -0.4,
-    route: -0.9,
-    node: -2.6,
-    sample: -0.9,
-    cost: '€240k',
-    effort: 'Seasonal install'
-  },
-  {
-    id: 'trees',
-    title: 'Street trees on Corso Vittorio',
-    where: 'Corso Vittorio Emanuele II · 1.4 km',
-    tag: 'CANOPY',
-    air: -0.5,
-    route: -1.4,
-    node: -1.2,
-    sample: -1.1,
-    cost: '€1.1M',
-    effort: '8–12 yr maturity'
-  },
-  {
-    id: 'link',
-    title: 'Shaded pedestrian link, Via Po → Valentino',
-    where: 'Piazza Castello → Po river',
-    tag: 'ROUTE',
-    air: 0,
-    route: -1.6,
-    node: -0.4,
-    sample: -0.3,
-    cost: '€620k',
-    effort: '2 yr build'
-  },
-  {
-    id: 'refuge',
-    title: 'Cooling refuge, San Salvario',
-    where: 'Scuola San Salvario · 320 m²',
-    tag: 'REFUGE',
-    air: -0.2,
-    route: -0.2,
-    node: -1.8,
-    sample: -0.4,
-    cost: '€180k',
-    effort: 'Retrofit'
-  }
-];
+export const interventions: Intervention[] = demoCity.interventions as Intervention[];
 
 export function modsFor(activeIds: string[]): ScenarioMods {
   const m = { air: 0, route: 0, node: 0, sample: 0 };

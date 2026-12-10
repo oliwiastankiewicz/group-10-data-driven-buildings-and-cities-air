@@ -1,3 +1,5 @@
+import { FeatureReadout } from './FeatureReadout';
+import type { ConnectivityResponse, InterventionsResponse, ThermalResponse } from '../api/contracts';
 import {
   chainCredit,
   connectedHours,
@@ -13,6 +15,9 @@ import { HourStrip, ProfileChart } from './AnalysisCharts';
 import type { AnalysisMode } from './Workspace';
 
 interface ModePanelProps {
+  thermal?: ThermalResponse;
+  connectivity?: ConnectivityResponse;
+  planning?: InterventionsResponse;
   selectionKind: 'node' | 'route' | null;
   mode: AnalysisMode;
   selectedNode: string | null;
@@ -24,6 +29,9 @@ interface ModePanelProps {
 }
 
 export function ModePanel({
+  thermal,
+  connectivity,
+  planning,
   mode,
   selectionKind,
   selectedNode,
@@ -46,15 +54,15 @@ export function ModePanel({
     toggleLayer,
     activeMods
   } = useAppState();
-  const mods = activeMods;
+  const remote = mode === 'thermal' ? thermal : mode === 'connectivity' ? connectivity : planning;
+  const catalogue = planning?.catalogue ?? interventions;
+  const mods = remote?.mods ?? activeMods;
   const projectedMods = modsFor(active);
-  const projected = derive(scenario, hour, threshold, projectedMods);
-  const baseline = derive(scenario, hour, threshold);
-  const d = derive(scenario, hour, threshold, mods);
-  const node = d.nodes.find((n) => n.id === selectedNode);
-  const route = d.routes.find((r) => r.id === selectedRoute)!;
-  const hours = connectedHours(scenario, threshold, mods);
-  const series = nodes.slice(0, 3).map((n, i) => ({
+  const projected = remote ? remote.projected : derive(scenario, hour, threshold, projectedMods);
+  const baseline = remote ? remote.baseline : derive(scenario, hour, threshold);
+  const d = remote ? remote.state : derive(scenario, hour, threshold, mods);
+  const hours = planning?.connected_hours ?? connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods);
+  const series = mode === 'thermal' && thermal ? thermal.series : [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
     name: n.name,
     color: ['#C65B4B', '#378B75', '#367E9B'][i],
     values: nodeDayProfile(scenario, n, mods)
@@ -73,33 +81,13 @@ export function ModePanel({
       <dd>{value}</dd>
     </div>
   );
-  const selectionReadout = (
-    <>
-      {selectionKind === 'node' && node && (
-        <div className="selection-readout">
-          <strong>{node.name}</strong>
-          <span>
-            {temperature(node.temp)} °{unit} ·{' '}
-            {node.usable ? 'Usable' : 'Above threshold'}
-          </span>
-        </div>
-      )}
-      {selectionKind === 'route' && (
-        <div className="selection-readout">
-          <strong>{route.name}</strong>
-          <span>
-            {route.length.toLocaleString()} m · {temperature(route.temp)} °{unit}
-          </span>
-          <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
-        </div>
-      )}
-    </>
-  );
+  const selectionReadout = selectionKind && (selectionKind === 'route' || selectedNode) ? <FeatureReadout feature={{kind: selectionKind, id: selectionKind === 'route' ? selectedRoute : selectedNode!}} state={d} /> : null;
 
   return (
     <>
       {mode === 'thermal' && (
         <>
+          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative data — no live measurements or calibrated model.</p>
           <dl className="panel-metrics">
             <Metric
               label="Air temperature"
@@ -146,6 +134,7 @@ export function ModePanel({
       )}
       {mode === 'connectivity' && (
         <>
+          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative data — no validated pedestrian routing model.</p>
           <dl className="panel-metrics">
             <Metric
               label="Open routes"
@@ -154,7 +143,7 @@ export function ModePanel({
             <Metric label="Connected hours" value={`${hours.toFixed(1)} h`} />
           </dl>
           <p className="panel-caption">
-            {d.nodes.filter((n) => n.usable && reached.has(n.id)).length}{' '}
+            {connectivity?.reachable_nodes ?? d.nodes.filter((n) => n.usable && reached.has(n.id)).length}{' '}
             cooling spaces reachable from Home
           </p>
           {selectionReadout}
@@ -194,18 +183,19 @@ export function ModePanel({
       )}
       {mode === 'interventions' && (
         <>
+          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative cooling effects and placeholder costs.</p>
           {selectionReadout}
           <div className="preset-row">
             <button onClick={() => setActive(['shade', 'link'])}>
               Quick shade
             </button>
-            <button onClick={() => setActive(interventions.map((i) => i.id))}>
+            <button onClick={() => setActive(catalogue.map((i) => i.id))}>
               Select all
             </button>
             <button onClick={() => setActive([])}>Clear</button>
           </div>
           <div className="intervention-list">
-            {interventions.map((i) => (
+            {catalogue.map((i) => (
               <label key={i.id}>
                 <input
                   type="checkbox"
@@ -245,8 +235,8 @@ export function ModePanel({
           {mode === 'thermal'
             ? `${((projected.air - baseline.air) * (unit === 'F' ? 1.8 : 1)).toFixed(1)} °${unit} · +${Math.round(projected.usableShare * 100) - Math.round(baseline.usableShare * 100)} pp usable`
             : mode === 'connectivity'
-              ? `+${projected.passableRoutes - baseline.passableRoutes} open routes · +${(connectedHours(scenario, threshold, projectedMods) - connectedHours(scenario, threshold)).toFixed(1)} h`
-              : `+${projected.accessibleNodes - baseline.accessibleNodes} spaces · +${(connectedHours(scenario, threshold, projectedMods) - connectedHours(scenario, threshold)).toFixed(1)} h`}
+              ? `+${projected.passableRoutes - baseline.passableRoutes} open routes · +${((planning?.projected_connected_hours ?? connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (planning?.baseline_connected_hours ?? connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`
+              : `+${projected.accessibleNodes - baseline.accessibleNodes} spaces · +${((planning?.projected_connected_hours ?? connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (planning?.baseline_connected_hours ?? connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`}
         </p>
       )}
       <details className="analysis-details">
@@ -301,7 +291,7 @@ export function ModePanel({
           <>
             <HourStrip
               label="Home → Piazza → Park"
-              values={Array.from({ length: 24 }, (_, h) =>
+              values={connectivity?.chain_profile ?? Array.from({ length: 24 }, (_, h) =>
                 chainCredit(scenario, h, threshold, mods)
               )}
             />
@@ -337,13 +327,13 @@ export function ModePanel({
           <>
             <HourStrip
               label="Baseline"
-              values={Array.from({ length: 24 }, (_, h) =>
+              values={planning?.baseline_chain_profile ?? Array.from({ length: 24 }, (_, h) =>
                 chainCredit(scenario, h, threshold)
               )}
             />
             <HourStrip
               label="With selection"
-              values={Array.from({ length: 24 }, (_, h) =>
+              values={planning?.projected_chain_profile ?? Array.from({ length: 24 }, (_, h) =>
                 chainCredit(scenario, h, threshold, projectedMods)
               )}
             />
@@ -353,12 +343,12 @@ export function ModePanel({
                 {
                   name: 'Baseline',
                   color: '#C65B4B',
-                  values: dayProfile(scenario, threshold).map((p) => p.air)
+                  values: planning?.baseline_air_profile ?? dayProfile(scenario, threshold).map((p) => p.air)
                 },
                 {
                   name: 'With selection',
                   color: '#378B75',
-                  values: dayProfile(scenario, threshold, projectedMods).map(
+                  values: planning?.projected_air_profile ?? dayProfile(scenario, threshold, projectedMods).map(
                     (p) => p.air
                   )
                 }
@@ -371,7 +361,7 @@ export function ModePanel({
                 currency: 'EUR',
                 notation: 'compact'
               }).format(
-                interventions
+                planning?.estimated_cost_eur ?? catalogue
                   .filter((i) => active.includes(i.id))
                   .reduce(
                     (sum, i) =>

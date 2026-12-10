@@ -1,3 +1,5 @@
+import { presentationColors, SERIES_COLORS } from './mapPresentation';
+import type { ConnectivityResponse, InterventionsResponse, ThermalResponse } from '../api/contracts';
 import {
   comparisonMods,
   type Comparison,
@@ -15,6 +17,11 @@ import { hourLabel } from '../state/AppContext';
 import type { AnalysisMode } from './Workspace';
 
 export interface FigureOptions {
+  colorblind?: boolean;
+  highContrast?: boolean;
+  thermal?: ThermalResponse;
+  connectivity?: ConnectivityResponse;
+  planning?: InterventionsResponse;
   comparison?: Comparison;
   mode: AnalysisMode;
   scenario: string;
@@ -30,6 +37,7 @@ export interface FigureOptions {
 export function buildFigure(options: FigureOptions): string {
   const { mode, scenario, hour, threshold, unit, activeInterventions } =
     options;
+  const colors = presentationColors(Boolean(options.highContrast), Boolean(options.colorblind));
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 640 460');
   const add = (
@@ -58,15 +66,16 @@ export function buildFigure(options: FigureOptions): string {
   add('title', {}, `Open City · ${title}`);
   label(`Open City / ${title}`, 24, 28, 18);
   label(
-    `${getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
+    `${options.thermal?.state.scenario.label ?? options.connectivity?.state.scenario.label ?? options.planning?.state.scenario.label ?? getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
     24,
     52
   );
   const comparison = activeInterventions.length
     ? (options.comparison ?? 'after')
     : 'before';
-  const mods = comparisonMods(activeInterventions, comparison);
-  const d = derive(scenario, hour, threshold, mods);
+  const mods = options.thermal?.mods ?? options.connectivity?.mods ?? options.planning?.mods ?? comparisonMods(activeInterventions, comparison);
+  const remote = mode === 'thermal' ? options.thermal : mode === 'connectivity' ? options.connectivity : options.planning;
+  const d = remote?.state ?? derive(scenario, hour, threshold, mods);
   label(
     `Comparison: ${comparison === 'before' ? 'Before' : 'After'} · Air ${temperature(d.air)} · Usable ${Math.round(d.usableShare * 100)}%`,
     24,
@@ -87,7 +96,7 @@ export function buildFigure(options: FigureOptions): string {
         add('polyline', {
           points: r.path.map(([x, z]) => point(x, z)).join(' '),
           fill: 'none',
-          stroke: r.passable ? '#378b75' : '#c65b4b',
+          stroke: r.passable ? colors.route : colors.barrier,
           'stroke-width': 3,
           'stroke-dasharray': r.passable ? '' : '7 4'
         });
@@ -99,16 +108,17 @@ export function buildFigure(options: FigureOptions): string {
         cx: x,
         cy: y,
         r: 5,
-        fill: n.usable ? '#378b75' : '#c65b4b'
+        fill: n.usable ? colors.route : colors.barrier
       });
       label(n.name, x + 7, y - 7, 9);
     });
     label('Solid: open route · Dashed: heat barrier', 24, 390, 11);
     label(
-      `${d.passableRoutes}/${d.routes.length} routes open · ${connectedHours(scenario, threshold, mods).toFixed(1)} connected hours`,
+      `${d.passableRoutes}/${d.routes.length} routes open · ${(options.planning?.connected_hours ?? options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
       24,
       420
     );
+    if (options.connectivity) label(`${options.connectivity.reachable_nodes} cooling spaces reachable from Home`, 24, 442, 11);
   } else {
     const thermalSeries = (profileMods: ScenarioMods = {}) =>
       nodes.slice(0, 3).map((node, i) => ({
@@ -119,18 +129,18 @@ export function buildFigure(options: FigureOptions): string {
     const projectedMods = modsFor(activeInterventions);
     const thermal = mode === 'thermal';
     const before = thermal
-      ? thermalSeries()
+      ? (comparison === 'before' && options.thermal?.series ? options.thermal.series : thermalSeries())
       : [{
           name: 'Before',
           color: '#c65b4b',
-          values: dayProfile(scenario, threshold).map((p) => p.air)
+          values: options.planning?.baseline_air_profile ?? dayProfile(scenario, threshold).map((p) => p.air)
         }];
     const after = thermal
-      ? thermalSeries(projectedMods)
+      ? (comparison === 'after' && options.thermal?.series ? options.thermal.series : thermalSeries(projectedMods))
       : [{
           name: 'After',
           color: '#378b75',
-          values: dayProfile(scenario, threshold, projectedMods).map((p) => p.air)
+          values: options.planning?.projected_air_profile ?? dayProfile(scenario, threshold, projectedMods).map((p) => p.air)
         }];
     const allSeries = [...before, ...after];
     const plottedSeries = thermal
@@ -165,7 +175,8 @@ export function buildFigure(options: FigureOptions): string {
           .map((t, h) => `${60 + (h / 24) * 550},${y(t)}`)
           .join(' '),
         fill: 'none',
-        stroke: s.color,
+        stroke: options.colorblind || options.highContrast ? SERIES_COLORS[i % SERIES_COLORS.length] : s.color,
+        'stroke-dasharray': options.colorblind || options.highContrast ? ['', '7 3', '2 3'][i % 3] : '',
         'stroke-width':
           mode === 'interventions' && s.name.toLowerCase() !== comparison
             ? 1
@@ -180,7 +191,7 @@ export function buildFigure(options: FigureOptions): string {
         y: 397,
         width: 8,
         height: 8,
-        fill: s.color
+        fill: options.colorblind || options.highContrast ? SERIES_COLORS[i % SERIES_COLORS.length] : s.color
       });
       label(s.name, 38 + i * 205, 405, 10);
     });
@@ -195,17 +206,18 @@ export function buildFigure(options: FigureOptions): string {
       add(
         'desc',
         {},
-        interventions
+        (options.planning?.catalogue ?? interventions)
           .filter((i) => activeInterventions.includes(i.id))
           .map((i) => i.title)
           .join('; ') || 'No interventions selected'
       );
       label(
-        `${activeInterventions.length} interventions · ${d.accessibleNodes} usable spaces · ${connectedHours(scenario, threshold, mods).toFixed(1)} connected hours`,
+        `${activeInterventions.length} interventions · ${d.accessibleNodes} usable spaces · ${(options.planning?.connected_hours ?? options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
         24,
         438,
         11
       );
+      if (options.planning) label(`Illustrative cost estimate: ${new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(options.planning.estimated_cost_eur)}`, 24, 455, 9);
     }
   }
   return new XMLSerializer().serializeToString(svg);

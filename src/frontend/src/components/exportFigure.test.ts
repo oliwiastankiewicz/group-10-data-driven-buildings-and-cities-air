@@ -129,3 +129,10 @@ it('keeps the coldest hours inside the same Thermal plot in Before and After', (
   });
   expect(figures[0]).toEqual(figures[1]);
 });
+
+it('exports the chosen palette and non-color barrier pattern', () => {
+  const svg = buildFigure({mode:'connectivity',scenario:'heatwave',hour:15,threshold:32,unit:'C',activeInterventions:[],colorblind:true});
+  const doc = new DOMParser().parseFromString(svg,'image/svg+xml');
+  expect(doc.querySelectorAll('polyline[stroke="#0072b2"]')).toHaveLength(2);
+  expect(doc.querySelectorAll('polyline[stroke="#d55e00"][stroke-dasharray="7 4"]')).toHaveLength(3);
+});

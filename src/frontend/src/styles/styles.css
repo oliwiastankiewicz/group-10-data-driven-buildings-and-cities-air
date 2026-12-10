@@ -1,3 +1,6 @@
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+
 :root {
   font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   color: #242927;
@@ -31,8 +34,8 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 .workspace-map, .workspace-panel, .workspace-maptools, .map-legend, .workspace-timeline { grid-row: 2; }
 .workspace-brand { font-size: 16px; letter-spacing: -.5px; font-weight: 650; white-space: nowrap; margin-right: 12px; }
 .workspace-brand span { font-size: 12px; font-weight: 400; color: #6b736d; margin-left: 9px; letter-spacing: 0; }
-.mode-tabs { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 6px; background: #f1f3f0; }
-.mode-tabs button { border-color: transparent; background: none; color: #606962; min-height: 32px; }
+.mode-tabs { @apply flex items-center gap-[2px] p-[3px] rounded-[6px] bg-[#f1f3f0]; }
+.mode-tabs button { @apply border-transparent bg-transparent text-[#606962] min-h-8; }
 .mode-tabs button[aria-selected='true'] { background: #fff; border-color: #dce1dc; color: #222c26; box-shadow: 0 1px 2px #1c2b2010; }
 .scenario-control { margin-left: auto; flex: none; }
 .scenario-control select { width: auto; min-width: 140px; font-size: 12px; }
@@ -41,8 +44,8 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 .dimension-control button:first-child { border-radius: 5px 0 0 5px; }
 .dimension-control button:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
 .dimension-control button[aria-pressed='true'] { background: #e7ece7; color: #263d30; }
-.toolbar-actions { display: flex; gap: 4px; }
-.toolbar-actions > button { border-color: transparent; padding: 6px 8px; }
+.toolbar-actions { @apply flex gap-1; }
+.toolbar-actions > button { @apply border-transparent py-[6px] px-2; }
 .toolbar-actions > button[aria-expanded='true'] { background: #edf1ec; }
 .panel-toggle { display: grid; place-items: center; padding: 8px; }
 .utility-popover { position: absolute; z-index: 35; right: 18px; top: calc(100% + 8px); width: 300px; max-height: calc(100dvh - 100% - 24px); overflow-y: auto; padding: 18px; border: 1px solid #d4dcd4; border-radius: 7px; background: #fff; box-shadow: 0 8px 26px #233c2020; }
@@ -196,3 +199,26 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
   .export-control { grid-area: export; }
   .panel-toggle { grid-area: panel; }
 }
+
+.analysis-fetch-state { position: absolute; z-index: 6; left: 64px; right: calc(var(--map-right) + 16px); top: calc(var(--toolbar-min-height) + 76px); padding: 18px; border: 1px solid #d5dcd5; border-radius: 6px; background: white; line-height: 1.6; }
+.analysis-fetch-state button { margin-top: 12px; }
+
+.map-hover { @apply absolute left-16 top-32 z-20 max-w-72 rounded border border-[#d4dbd4] bg-white px-4 py-3 text-xs shadow-sm pointer-events-none; }
+.map-hover .selection-readout { margin: 0; border: 0; padding: 0; }
+
+/* Explicit surfaces avoid translucent backgrounds weakening contrast. */
+:root[data-contrast='high'] { --color-primary: #000; --ink-3: #000; color: #000; background: #fff; }
+:root[data-contrast='high'] .map-workspace * { color: #000 !important; border-color: #000; transition: none; }
+:root[data-contrast='high'] :is(.workspace-toolbar, .workspace-panel, .utility-popover, .workspace-timeline, .map-legend, .map-hover, .analysis-fetch-state, .mode-tabs, .chat-panel, textarea, input, select, button) { background: #fff; }
+:root[data-contrast='high'] :is(button, select, textarea, input) { border-color: #000; accent-color: #000; }
+:root[data-contrast='high'] button { border-width: 1px; border-style: solid; }
+:root[data-contrast='high'] button:is([aria-selected='true'], [aria-pressed='true'], [aria-expanded='true']) { background: #000; color: #fff !important; }
+:root[data-contrast='high'] button:is([aria-selected='true'], [aria-pressed='true'], [aria-expanded='true']) * { color: #fff !important; }
+:root[data-contrast='high'] button:disabled { opacity: 1; border-style: dashed; }
+:root[data-contrast='high'] :focus-visible { outline: 3px solid #000; outline-offset: 3px; box-shadow: 0 0 0 3px #fff; }
+:root[data-contrast='high'] .mlabel { background: #fff; padding: 2px 3px; text-shadow: none; }
+:root[data-contrast='high'] .timeline__handle { background: #000; box-shadow: 0 0 0 2px #fff; }
+:root[data-contrast='high'] .temperature-ramp { outline: 1px solid #000; }
+:root[data-contrast='high'] svg text { fill: #000; }
+
+:root[data-palette='colorblind'] .legend-route.blocked { border-top-style: dashed; }

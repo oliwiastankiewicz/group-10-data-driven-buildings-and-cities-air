@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
@@ -70,7 +70,7 @@ it('keeps the highlighted corridor selected on its shared segment', async () => 
   const canvas = screen
     .getByLabelText('Map of central Torino')
     .querySelector('canvas')!;
-  const corridor = screen.getByLabelText('Corridor');
+  const corridor = await screen.findByRole('combobox', { name: 'Corridor' });
   pick(canvas, 296, 202); // Piazza → Giardini Reali, on its distinct leg
   expect(corridor).toHaveValue('r3');
   pick(canvas, 325, 219); // the highlighted path overlaps r1 here
@@ -83,4 +83,33 @@ it('keeps the highlighted corridor selected on its shared segment', async () => 
   await user.click(screen.getByRole('checkbox', { name: 'Heat barriers' }));
   pick(canvas, 325, 219); // r3 is hidden, so only the open route can win
   expect(corridor).toHaveValue('r1');
+});
+
+it('shows hover data independently of pinned selection and clears on drag, leave and filters', async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/connectivity']}><App /></MemoryRouter>);
+  const canvas = screen.getByLabelText('Map of central Torino').querySelector('canvas')!;
+  await user.selectOptions(await screen.findByLabelText('Corridor'), 'r1');
+  fireEvent.pointerMove(canvas, {clientX:538, clientY:352});
+  expect(within(screen.getByRole('tooltip')).getByText(/1,480 m · 34.2 °C/)).toBeVisible();
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Piazza → Parco del Valentino');
+  expect(screen.getByLabelText('Corridor')).toHaveValue('r1');
+  fireEvent.pointerDown(canvas, {clientX:538,clientY:352});
+  fireEvent.pointerMove(canvas, {clientX:550,clientY:352});
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  fireEvent.pointerUp(canvas, {clientX:550,clientY:352});
+  expect(screen.getByLabelText('Corridor')).toHaveValue('r1');
+  await user.click(screen.getByRole('button',{name:'Reset camera'}));
+  pick(canvas,538,352);
+  expect(screen.getByLabelText('Corridor')).toHaveValue('r2');
+  fireEvent.pointerMove(canvas, {clientX:538,clientY:352});
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Heat barrier');
+  await user.click(screen.getByRole('checkbox',{name:'Heat barriers'}));
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  fireEvent.pointerMove(canvas, {clientX:538,clientY:352});
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  fireEvent.pointerMove(canvas, {clientX:388,clientY:277});
+  expect(screen.getByRole('tooltip')).toHaveTextContent('36.9 °C · Above threshold');
+  fireEvent.pointerLeave(canvas);
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
