@@ -21,12 +21,26 @@ export interface AnalysisQuery {
   comparison: 'before' | 'after';
 }
 
-export interface ThermalResponse {
+export interface AnalysisResponse {
   demo_data: true;
   source: string;
   state: import('../data/cityData').DerivedState;
   baseline: import('../data/cityData').DerivedState;
   projected: import('../data/cityData').DerivedState;
-  series: { name: string; color: string; values: number[] }[];
   air_profile: number[];
+}
+
+export interface ThermalResponse extends AnalysisResponse {
+  series: { name: string; color: string; values: number[] }[];
+}
+
+export interface ConnectivityResponse extends AnalysisResponse {
+  connected_hours: number;
+  baseline_connected_hours: number;
+  projected_connected_hours: number;
+  reachable_nodes: number;
+  reachable_node_ids: string[];
+  chain_profile: number[];
+  baseline_chain_profile: number[];
+  projected_chain_profile: number[];
 }

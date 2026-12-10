@@ -1,4 +1,4 @@
-import type { ThermalResponse } from '../api/contracts';
+import type { ConnectivityResponse, ThermalResponse } from '../api/contracts';
 import {
   chainCredit,
   connectedHours,
@@ -15,6 +15,7 @@ import type { AnalysisMode } from './Workspace';
 
 interface ModePanelProps {
   thermal?: ThermalResponse;
+  connectivity?: ConnectivityResponse;
   selectionKind: 'node' | 'route' | null;
   mode: AnalysisMode;
   selectedNode: string | null;
@@ -27,6 +28,7 @@ interface ModePanelProps {
 
 export function ModePanel({
   thermal,
+  connectivity,
   mode,
   selectionKind,
   selectedNode,
@@ -49,14 +51,15 @@ export function ModePanel({
     toggleLayer,
     activeMods
   } = useAppState();
+  const remote = mode === 'thermal' ? thermal : mode === 'connectivity' ? connectivity : undefined;
   const mods = activeMods;
   const projectedMods = modsFor(active);
-  const projected = mode === 'thermal' && thermal ? thermal.projected : derive(scenario, hour, threshold, projectedMods);
-  const baseline = mode === 'thermal' && thermal ? thermal.baseline : derive(scenario, hour, threshold);
-  const d = mode === 'thermal' && thermal ? thermal.state : derive(scenario, hour, threshold, mods);
+  const projected = remote ? remote.projected : derive(scenario, hour, threshold, projectedMods);
+  const baseline = remote ? remote.baseline : derive(scenario, hour, threshold);
+  const d = remote ? remote.state : derive(scenario, hour, threshold, mods);
   const node = d.nodes.find((n) => n.id === selectedNode);
   const route = d.routes.find((r) => r.id === selectedRoute)!;
-  const hours = connectedHours(scenario, threshold, mods);
+  const hours = connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods);
   const series = mode === 'thermal' && thermal ? thermal.series : [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
     name: n.name,
     color: ['#C65B4B', '#378B75', '#367E9B'][i],
@@ -152,6 +155,7 @@ export function ModePanel({
       )}
       {mode === 'connectivity' && (
         <>
+          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative data — no validated pedestrian routing model.</p>
           <dl className="panel-metrics">
             <Metric
               label="Open routes"
@@ -160,7 +164,7 @@ export function ModePanel({
             <Metric label="Connected hours" value={`${hours.toFixed(1)} h`} />
           </dl>
           <p className="panel-caption">
-            {d.nodes.filter((n) => n.usable && reached.has(n.id)).length}{' '}
+            {connectivity?.reachable_nodes ?? d.nodes.filter((n) => n.usable && reached.has(n.id)).length}{' '}
             cooling spaces reachable from Home
           </p>
           {selectionReadout}
@@ -251,8 +255,8 @@ export function ModePanel({
           {mode === 'thermal'
             ? `${((projected.air - baseline.air) * (unit === 'F' ? 1.8 : 1)).toFixed(1)} °${unit} · +${Math.round(projected.usableShare * 100) - Math.round(baseline.usableShare * 100)} pp usable`
             : mode === 'connectivity'
-              ? `+${projected.passableRoutes - baseline.passableRoutes} open routes · +${(connectedHours(scenario, threshold, projectedMods) - connectedHours(scenario, threshold)).toFixed(1)} h`
-              : `+${projected.accessibleNodes - baseline.accessibleNodes} spaces · +${(connectedHours(scenario, threshold, projectedMods) - connectedHours(scenario, threshold)).toFixed(1)} h`}
+              ? `+${projected.passableRoutes - baseline.passableRoutes} open routes · +${((connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`
+              : `+${projected.accessibleNodes - baseline.accessibleNodes} spaces · +${((connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`}
         </p>
       )}
       <details className="analysis-details">
@@ -307,7 +311,7 @@ export function ModePanel({
           <>
             <HourStrip
               label="Home → Piazza → Park"
-              values={Array.from({ length: 24 }, (_, h) =>
+              values={connectivity?.chain_profile ?? Array.from({ length: 24 }, (_, h) =>
                 chainCredit(scenario, h, threshold, mods)
               )}
             />

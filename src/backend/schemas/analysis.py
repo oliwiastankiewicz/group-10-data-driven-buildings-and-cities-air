@@ -56,11 +56,25 @@ class ProfileSeries(BaseModel):
     values: list[float] = Field(min_length=25, max_length=25)
 
 
-class ThermalResponse(BaseModel):
+class AnalysisResponse(BaseModel):
     demo_data: Literal[True] = True
     source: str = "Open City deterministic sample data; no calibrated thermal-comfort model"
     state: AnalysisState
     baseline: AnalysisState
     projected: AnalysisState
-    series: list[ProfileSeries]
     air_profile: list[float] = Field(min_length=25, max_length=25)
+
+
+class ThermalResponse(AnalysisResponse):
+    series: list[ProfileSeries]
+
+
+class ConnectivityResponse(AnalysisResponse):
+    connected_hours: float = Field(ge=0, le=15)
+    baseline_connected_hours: float = Field(ge=0, le=15)
+    projected_connected_hours: float = Field(ge=0, le=15)
+    reachable_nodes: int = Field(ge=0)
+    reachable_node_ids: list[str]
+    chain_profile: list[float] = Field(min_length=24, max_length=24)
+    baseline_chain_profile: list[float] = Field(min_length=24, max_length=24)
+    projected_chain_profile: list[float] = Field(min_length=24, max_length=24)

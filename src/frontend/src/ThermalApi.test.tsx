@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
 import { apiClient } from './api/client';
-import { thermalFixture } from './test/thermalFixture';
+import { thermalFixture } from './test/analysisFixtures';
 import type { AnalysisQuery } from './api/contracts';
 
 beforeEach(() => sessionStorage.clear());
