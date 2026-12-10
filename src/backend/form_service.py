@@ -2,7 +2,11 @@
 
 from typing import Any
 
-from services.routing import find_destination_routes
+from .services.routing import find_destination_routes, find_coolest_path
+from .services.urban_analysis import (
+    comfortable_hours,
+    suggest_interventions,
+)
 
 VALID_TASKS = {
     "comfortable_hours",
@@ -46,29 +50,39 @@ def run_form_request(data: dict) -> dict:
             f"Unknown task: {task}. Available tasks: {sorted(VALID_TASKS)}"
         )
 
+    user_type = data.get("user_type", "pedestrian")
+
     try:
+
         # --------------------------------------------------
-        # 1. FIND COMFORTABLE OUTDOOR HOURS
+        # 1. FIND COMFORTABLE OUTDOOR HOURS (Q1)
         # --------------------------------------------------
         if task == "comfortable_hours":
+
             lon, lat = validate_coordinates(
                 data.get("longitude"),
                 data.get("latitude"),
                 "Location",
             )
 
-            date = data.get("date", "today")
+            date = data.get("date")
+            top_n = int(data.get("top_n", 5))
 
-            # TODO: Connect your comfortable_hours function.
-            # Example:
-            # result = comfortable_hours((lon, lat), date=date)
+            if not 1 <= top_n <= 24:
+                raise ValueError("top_n must be between 1 and 24.")
 
-            raise NotImplementedError("comfortable_hours has not been connected yet.")
+            result = comfortable_hours(
+                longitude=lon,
+                latitude=lat,
+                date=date,
+                top_n=top_n,
+            )
 
         # --------------------------------------------------
         # 2. FIND THE COOLEST ROUTE BETWEEN TWO POINTS
         # --------------------------------------------------
         elif task == "coolest_route":
+
             start_lon, start_lat = validate_coordinates(
                 data.get("start_lon"),
                 data.get("start_lat"),
@@ -82,23 +96,24 @@ def run_form_request(data: dict) -> dict:
             )
 
             departure_time = data.get("departure_time")
+
             if not departure_time:
                 raise ValueError("Please provide a departure time.")
 
-            user_type = data.get("user_type", "pedestrian")
-
-            # TODO: Connect your public route function here.
-            # It should accept the origin, destination,
-            # departure time and user type.
-
-            raise NotImplementedError(
-                "The direct coolest-route function has not been connected yet."
+            result = find_coolest_path(
+                start_lon=start_lon,
+                start_lat=start_lat,
+                end_lon=end_lon,
+                end_lat=end_lat,
+                departure_time=departure_time,
+                user_type=user_type,
             )
 
         # --------------------------------------------------
         # 3. FIND NEARBY DESTINATIONS AND ROUTES
         # --------------------------------------------------
         elif task == "destinations":
+
             origin_lon, origin_lat = validate_coordinates(
                 data.get("origin_lon"),
                 data.get("origin_lat"),
@@ -127,24 +142,23 @@ def run_form_request(data: dict) -> dict:
             )
 
         # --------------------------------------------------
-        # 4. SUGGEST URBAN DESIGN INTERVENTIONS
+        # 4. SUGGEST URBAN DESIGN INTERVENTIONS (Q3)
         # --------------------------------------------------
         elif task == "interventions":
-            area = data.get("area")
+
             objective = data.get(
                 "objective",
-                "improve connectivity",
+                "improve outdoor thermal comfort",
             )
 
-            if not area:
-                raise ValueError("Please provide an area.")
+            top_n = int(data.get("top_n", 5))
 
-            # TODO: Connect your suggest_interventions function.
-            # Example:
-            # result = suggest_interventions(area, objective)
+            if not 1 <= top_n <= 20:
+                raise ValueError("top_n must be between 1 and 20.")
 
-            raise NotImplementedError(
-                "suggest_interventions has not been connected yet."
+            result = suggest_interventions(
+                top_n=top_n,
+                objective=objective,
             )
 
         return {
@@ -153,7 +167,12 @@ def run_form_request(data: dict) -> dict:
             "results": result,
         }
 
-    except (ValueError, FileNotFoundError, NotImplementedError) as error:
+    except (
+        ValueError,
+        FileNotFoundError,
+        NotImplementedError,
+    ) as error:
+
         return {
             "success": False,
             "task": task,
@@ -161,6 +180,7 @@ def run_form_request(data: dict) -> dict:
         }
 
     except Exception as error:
+
         return {
             "success": False,
             "task": task,
