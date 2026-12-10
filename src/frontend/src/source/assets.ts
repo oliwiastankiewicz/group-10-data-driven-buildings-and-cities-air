@@ -1,5 +1,5 @@
 // Vite emits the tracked source files as versioned build assets; no backend is needed.
-const hours = import.meta.glob('../../../../data/outputs/UTCI/*.tif', {
+const hours = import.meta.glob('../../../backend/data/pet/*.tif', {
   query: '?url',
   import: 'default',
   eager: true

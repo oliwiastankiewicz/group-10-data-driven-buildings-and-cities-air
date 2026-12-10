@@ -6,7 +6,7 @@ The explicitly labeled sample application remains at `/thermal`, `/connectivity`
 
 ## Raster behavior
 
-Tracked single-band outputs named `UTCI_YYYYMMDD_HHMM.tif` are discovered at build time. Add a matching file and rebuild to expose another timestamp. Available timestamps are taken verbatim: no absent hours are invented or interpolated. The current bundle has 23 outputs for 2026-07-08, 01:00–23:00. Timezone is unverified, so there is no UTC/local conversion or present-day recommendation.
+Tracked single-band outputs named `UTCI_YYYYMMDD_HHMM.tif` in `src/backend/data/pet/` are discovered at build time. Add a matching file and rebuild to expose another timestamp. Available timestamps are taken verbatim: no absent hours are invented or interpolated. The current bundle has 23 outputs for 2026-07-08, 01:00–23:00. Timezone is unverified, so there is no UTC/local conversion or present-day recommendation.
 
 DEM, Building_DSM, Trees and Landcover inputs are independently selectable. Source vertical units/datum and class labels remain unverified. UTCI °C follows the supplied model implementation; this is a source preview, not provenance certification or a calibrated analysis service.
 

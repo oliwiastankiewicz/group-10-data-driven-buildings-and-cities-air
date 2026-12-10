@@ -11,9 +11,9 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (url: string) => {
       const name = String(url).includes('UTCI')
-        ? 'outputs/UTCI/UTCI_20260708_1500.tif'
-        : 'inputs/DEM.tif';
-      const b = readFileSync(resolve(process.cwd(), '../../data', name));
+        ? '../backend/data/pet/UTCI_20260708_1500.tif'
+        : '../../data/inputs/DEM.tif';
+      const b = readFileSync(resolve(process.cwd(), name));
       return new Response(b);
     })
   );
@@ -108,7 +108,7 @@ it('ignores a stale raster when the selected timestamp changes mid-request', asy
   expect(pending[0].url).not.toBe(pending[1].url);
 
   const latest = readFileSync(
-    resolve(process.cwd(), '../../data/outputs/UTCI/UTCI_20260708_1600.tif')
+    resolve(process.cwd(), '../backend/data/pet/UTCI_20260708_1600.tif')
   );
   pending[1].resolve(new Response(latest));
   await screen.findByText(/^403 × 448 pixels/);
@@ -120,7 +120,7 @@ it('ignores a stale raster when the selected timestamp changes mid-request', asy
   expect(screen.getByText('38.864 °C')).toBeVisible();
 
   const stale = readFileSync(
-    resolve(process.cwd(), '../../data/outputs/UTCI/UTCI_20260708_1500.tif')
+    resolve(process.cwd(), '../backend/data/pet/UTCI_20260708_1500.tif')
   );
   pending[0].resolve(new Response(stale));
   await new Promise((done) => setTimeout(done, 100));
