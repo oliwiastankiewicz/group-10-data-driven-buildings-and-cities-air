@@ -1,5 +1,5 @@
 import { useAnalysis } from '../state/useAnalysis';
-import { fetchConnectivity, fetchThermal } from '../api/analysis';
+import { fetchConnectivity, fetchInterventions, fetchThermal } from '../api/analysis';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CityMap, CityMapHandle } from './CityMap';
@@ -78,10 +78,10 @@ export function Workspace() {
   const query = { scenario, hour, threshold, activeInterventions, comparison };
   const thermal = useAnalysis(query, mode === 'thermal', fetchThermal, 'Thermal');
   const connectivity = useAnalysis(query, mode === 'connectivity', fetchConnectivity, 'Connectivity');
-  const remote = mode === 'thermal' ? thermal : connectivity;
-  const remoteMode = mode === 'thermal' || mode === 'connectivity';
-  const remoteLabel = mode === 'thermal' ? 'Thermal' : 'Connectivity';
-  const analysisUnavailable = remoteMode && !remote.data;
+  const planning = useAnalysis(query, mode === 'interventions', fetchInterventions, 'Interventions');
+  const remote = mode === 'thermal' ? thermal : mode === 'connectivity' ? connectivity : planning;
+  const remoteLabel = MODES.find((entry) => entry[0] === mode)![1];
+  const analysisUnavailable = !remote.data;
   useEffect(() => {
     if (layerPath.current === pathname) return;
     layerPath.current = pathname;
@@ -357,6 +357,7 @@ export function Workspace() {
               mode,
               thermal: mode === 'thermal' ? thermal.data : undefined,
               connectivity: mode === 'connectivity' ? connectivity.data : undefined,
+              planning: mode === 'interventions' ? planning.data : undefined,
               scenario,
               hour,
               threshold,
@@ -404,9 +405,9 @@ export function Workspace() {
           </svg>
         </button>
       </header>
-      <div className="workspace-map" style={{ visibility: analysisUnavailable ? 'hidden' : 'visible' }} aria-busy={remoteMode && remote.loading}>
+      <div className="workspace-map" style={{ visibility: analysisUnavailable ? 'hidden' : 'visible' }} aria-busy={remote.loading}>
         <CityMap
-          analysis={remoteMode ? remote.data?.state : undefined}
+          analysis={remote.data?.state}
           ref={mapRef}
           selectedNodeId={selectionKind === 'node' ? selectedNode : null}
           selectedRouteId={selectionKind === 'route' ? selectedRoute : null}
@@ -424,7 +425,7 @@ export function Workspace() {
           }}
           initialMode="2d"
           on3DAvailable={setSupports3D}
-          mods={activeMods}
+          mods={remote.data?.mods ?? activeMods}
           showOpenRoutes={openRoutes}
         />
       </div>
@@ -456,6 +457,7 @@ export function Workspace() {
         <ModePanel
           thermal={mode === 'thermal' ? thermal.data : undefined}
           connectivity={mode === 'connectivity' ? connectivity.data : undefined}
+          planning={mode === 'interventions' ? planning.data : undefined}
           key={mode}
           mode={mode}
           selectedNode={selectedNode}
@@ -516,7 +518,7 @@ export function Workspace() {
         </button>
       </div>
       <div className="workspace-timeline">
-        <Timeline caption="Torino time" airProfile={remoteMode ? remote.data?.air_profile ?? null : undefined} />
+        <Timeline caption="Torino time" airProfile={remote.data?.air_profile ?? null} />
       </div>
     </main>
   );

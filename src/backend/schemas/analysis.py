@@ -56,9 +56,17 @@ class ProfileSeries(BaseModel):
     values: list[float] = Field(min_length=25, max_length=25)
 
 
+class MapModifiers(BaseModel):
+    air: float = 0
+    route: float = 0
+    node: float = 0
+    sample: float = 0
+
+
 class AnalysisResponse(BaseModel):
     demo_data: Literal[True] = True
     source: str = "Open City deterministic sample data; no calibrated thermal-comfort model"
+    mods: MapModifiers = Field(default_factory=MapModifiers)
     state: AnalysisState
     baseline: AnalysisState
     projected: AnalysisState
@@ -78,3 +86,19 @@ class ConnectivityResponse(AnalysisResponse):
     chain_profile: list[float] = Field(min_length=24, max_length=24)
     baseline_chain_profile: list[float] = Field(min_length=24, max_length=24)
     projected_chain_profile: list[float] = Field(min_length=24, max_length=24)
+
+
+class InterventionOption(BaseModel):
+    id: str
+    title: str
+    where: str
+    tag: str
+    cost: str
+    effort: str
+
+
+class InterventionsResponse(ConnectivityResponse):
+    catalogue: list[InterventionOption]
+    estimated_cost_eur: float = Field(ge=0)
+    baseline_air_profile: list[float] = Field(min_length=25, max_length=25)
+    projected_air_profile: list[float] = Field(min_length=25, max_length=25)

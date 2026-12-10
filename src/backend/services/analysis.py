@@ -1,9 +1,10 @@
 """Deterministic prototype calculations over the shared illustrative dataset."""
 import json
+import re
 from math import floor
 from pathlib import Path
 
-from ..schemas.analysis import ConnectivityResponse, ThermalResponse
+from ..schemas.analysis import ConnectivityResponse, InterventionsResponse, ThermalResponse
 
 DEFAULT_DATASET = Path(__file__).resolve().parents[3] / "data" / "demo-city.json"
 
@@ -60,6 +61,7 @@ class AnalysisService:
         mods = projected_mods if comparison == "after" else {}
         state = self.derive(scenario, hour, threshold, mods)
         return {
+            "mods": mods,
             "state": state,
             "baseline": self.derive(scenario, hour, threshold),
             "projected": self.derive(scenario, hour, threshold, projected_mods),
@@ -112,3 +114,23 @@ class AnalysisService:
             "projected_chain_profile": [self.chain_credit(scenario, h, threshold, projected_mods) for h in range(24)]
         })
         return ConnectivityResponse.model_validate(result)
+
+
+    def interventions(self, scenario, hour, threshold, active, comparison):
+        result = self.connectivity(scenario, hour, threshold, active, comparison).model_dump(by_alias=True)
+        projected_mods = self.mods_for(active)
+        curve = result["baseline"]["scenario"]["curve"]
+        total = 0
+        for item in self.data["interventions"]:
+            if item["id"] not in active:
+                continue
+            match = re.fullmatch(r"€(\d+(?:\.\d+)?)([kM]?)", item["cost"])
+            if not match:
+                raise ValueError("Invalid illustrative cost in the dataset")
+            total += float(match[1]) * {"": 1, "k": 1000, "M": 1000000}[match[2]]
+        result.update({
+            "catalogue": self.data["interventions"], "estimated_cost_eur": total,
+            "baseline_air_profile": curve,
+            "projected_air_profile": [value + projected_mods.get("air", 0) for value in curve]
+        })
+        return InterventionsResponse.model_validate(result)
