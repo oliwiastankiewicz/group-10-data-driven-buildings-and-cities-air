@@ -15,5 +15,5 @@ export function temperatureColor(value: number, colorblind: boolean): string {
   const fraction = (t <= 32 ? t - 24 : t - 32) / 8;
   return `rgb(${low.map((v,i) => Math.round(v + (high[i] - v) * fraction)).join(',')})`;
 }
-export const temperatureRamp = (colorblind: boolean) => `linear-gradient(90deg, ${[24,27,30,32,35,38,40].map(t=>temperatureColor(t,colorblind)).join(', ')})`;
+export const temperatureRamp = (colorblind: boolean) => `linear-gradient(90deg, ${(colorblind ? [24,32,40] : [24,27,30,33,36,39,40]).map(t=>`${temperatureColor(t,colorblind)} ${(t - 24) / 16 * 100}%`).join(', ')})`;
 export const SERIES_COLORS = ['#0072b2','#d55e00','#6f3c8d'];

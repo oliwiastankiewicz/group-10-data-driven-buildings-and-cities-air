@@ -257,7 +257,7 @@ export function Workspace() {
       <div className="map-legend" aria-label="Map legend">
         {layers.thermal ? (
           <>
-            <span className="temperature-ramp" style={{background:temperatureRamp(colorblind)}} />
+            <span className="temperature-ramp" style={colorblind ? {background:temperatureRamp(true)} : undefined} />
             <span>
               {temperature(24)}–{temperature(40)} °{unit}
             </span>
