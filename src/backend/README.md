@@ -1,0 +1,24 @@
+# Open City backend
+
+From the repository root, create a Python virtual environment and install dependencies:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
+.venv/bin/python -m uvicorn backend.main:app --app-dir src --host 127.0.0.1 --port 8000
+```
+
+Set `GROQ_API_KEY` in your environment or a local ignored `.env` to enable chat. Optional settings are `GROQ_MODEL` and `SHADEPATH_TIMEZONE` (default `Europe/Amsterdam`). The API starts without a key; chat then returns HTTP 503. `GET /api/health` and `/docs` remain available. No key is required for tests.
+
+`POST /api/chat` accepts `message` (1–4000 nonblank characters), `session_id` (1–128 letters, digits, hyphens or underscores), and `user_role` (`citizen`, `delivery_driver`, or `urban_planner`). It returns `reply`, `session_id`, and `demo_data`. Validation errors return 422 and provider failures return 502. All current tool data is illustrative; route coordinates are placeholder data and are not the Torino workspace geometry.
+
+This is a local, single-process hackathon application, not an authenticated public service. Use an unguessable session identifier per browser conversation. Histories are held in memory, are lost on restart, and do not work across multiple worker processes. At most 128 sessions are held; restart the local server to clear them. Turns are serialized to keep tool sequences coherent. The external client has a 20-second timeout and one retry. Do not expose the server publicly without authentication and abuse protection.
+
+Layers: `api` validates HTTP requests; `services` orchestrates conversations; `clients` constructs external transports; configuration, prompts and validated tool execution have separate modules. Run the terminal interface with `PYTHONPATH=src .venv/bin/python -m backend.chatbot`.
+
+```sh
+.venv/bin/python -m pytest
+PYTHONPYCACHEPREFIX=/tmp/open-city-pycache .venv/bin/python -m compileall -q src/backend
+```
+
+Tests exercise the real HTTP/application/service path and substitute only the external Groq transport. They do not call the live model.
