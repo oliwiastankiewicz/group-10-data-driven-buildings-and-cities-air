@@ -1,9 +1,10 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, lazy, Suspense, useState } from 'react';
 import { ChatRequestError, sendChatMessage } from '../api/chat';
 import type { UserRole } from '../api/contracts';
 import { OfflineForm } from './OfflineForm';
 
 interface Message { author: 'You' | 'ShadePath'; text: string }
+const ChatMarkdown = lazy(() => import('./ChatMarkdown'));
 
 export function ChatPanel() {
   const [sessionId] = useState(() => crypto.randomUUID());
@@ -34,46 +35,60 @@ export function ChatPanel() {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div>
-        <h2 className="text-[17px] font-semibold">ShadePath</h2>
-        <p className="mt-2 text-xs leading-relaxed text-[#626b66]">Ask about outdoor comfort, cooler routes, or where to add shade. Answers use the modelled 8 July 2026 heat data.</p>
-      </div>
-      <div role="group" aria-label="How to ask" className="flex gap-2 text-xs">
+    <div className="shade-chat">
+      <header className="shade-chat__hero">
+        <div className="shade-chat__hero-top">
+          <span className="shade-chat__mark" aria-hidden="true"><span /></span>
+          <span className="shade-chat__eyebrow">Outdoor comfort companion</span>
+        </div>
+        <h2>ShadePath</h2>
+        <p>Ask about cooler routes, comfortable hours, or places that could use more shade.</p>
+        <span className="shade-chat__dataset">Torino model · 8 July 2026</span>
+      </header>
+
+      <div role="group" aria-label="How to ask" className="shade-chat__switch">
         <button type="button" aria-pressed={view === 'chat'} onClick={() => setView('chat')}>Chat</button>
         <button type="button" aria-pressed={view === 'form'} onClick={() => setView('form')}>Quick form</button>
       </div>
-      {view === 'form' ? <OfflineForm /> : <>
-      <label className="flex flex-col gap-2 text-xs">
-        Your perspective
-        <select value={role} disabled={pending !== null} onChange={(event) => setRole(event.target.value as UserRole)}>
-          <option value="citizen">Citizen</option>
-          <option value="delivery_driver">Delivery driver</option>
-          <option value="urban_planner">Urban planner</option>
-        </select>
-      </label>
-      <div role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions" className="flex flex-col gap-4 break-words">
-        {messages.length === 0 && !pending && <p className="text-xs leading-relaxed text-[#626b66]">What would you like to explore?</p>}
-        {messages.map((message, index) => <div key={index} className="border-b border-[#dde1dd] pb-3">
-          <strong className="text-xs">{message.author}</strong>
-          <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed">{message.text}</p>
-        </div>)}
-        {pending && <div><strong className="text-xs">You</strong><p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed">{pending}</p></div>}
-      </div>
-      {pending && <p role="status" className="text-xs text-[#626b66]">ShadePath is thinking…</p>}
-      {error && <div role="alert" className="rounded border border-[#d6b7a8] bg-[#fff7f2] p-3 text-xs leading-relaxed">
-        {error}
-        {unavailable && <> <button type="button" className="ml-1 underline" onClick={() => setView('form')}>Use the quick form instead</button></>}
+
+      {view === 'form' ? <OfflineForm /> : <div className="shade-chat__content">
+        <label className="shade-chat__role">Your perspective
+          <select value={role} disabled={pending !== null} onChange={(event) => setRole(event.target.value as UserRole)}>
+            <option value="citizen">Citizen</option>
+            <option value="delivery_driver">Delivery driver</option>
+            <option value="urban_planner">Urban planner</option>
+          </select>
+        </label>
+
+        <div role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions" className="shade-chat__transcript">
+          {messages.length === 0 && !pending && <div className="shade-chat__empty">
+            <div className="shade-chat__empty-title"><span className="shade-chat__empty-icon" aria-hidden="true">✳</span><strong>Start exploring</strong></div>
+            <p>What would you like to explore?</p>
+          </div>}
+          {messages.map((message, index) => <div key={index} className={`shade-chat__message ${message.author === 'You' ? 'shade-chat__message--user' : 'shade-chat__message--assistant'}`}>
+            <strong>{message.author}</strong>
+            {message.author === 'You' ? <p>{message.text}</p> : <Suspense fallback={<p>Formatting reply…</p>}><ChatMarkdown>{message.text}</ChatMarkdown></Suspense>}
+          </div>)}
+          {pending && <div className="shade-chat__message shade-chat__message--user"><strong>You</strong><p>{pending}</p></div>}
+        </div>
+
+        {pending && <p role="status" className="shade-chat__thinking"><span aria-hidden="true" />ShadePath is thinking…</p>}
+        {error && <div role="alert" className="shade-chat__error">
+          {error}
+          {unavailable && <> <button type="button" onClick={() => setView('form')}>Use the quick form instead</button></>}
+        </div>}
+
+        <form onSubmit={send} className="shade-chat__composer">
+          <label htmlFor="chat-message">Message</label>
+          <textarea id="chat-message" value={draft} maxLength={4000} rows={3} disabled={pending !== null}
+            placeholder="Ask ShadePath anything about the city…"
+            onChange={(event) => setDraft(event.target.value)} aria-describedby="chat-help" />
+          <div className="shade-chat__composer-footer">
+            <p id="chat-help">Up to 4,000 characters. Your conversation stays here while you explore the map.</p>
+            <button type="submit" disabled={!draft.trim() || pending !== null}>{pending ? 'Sending…' : 'Send'}<span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
       </div>}
-      <form onSubmit={send} className="flex flex-col gap-2">
-        <label htmlFor="chat-message" className="text-xs font-medium">Message</label>
-        <textarea id="chat-message" value={draft} maxLength={4000} rows={4} disabled={pending !== null}
-          className="w-full resize-y rounded border border-[#d5dcd5] bg-white p-3 text-[13px] leading-relaxed [font:inherit]"
-          onChange={(event) => setDraft(event.target.value)} aria-describedby="chat-help" />
-        <p id="chat-help" className="text-xs text-[#626b66]">Up to 4,000 characters. Your conversation stays here while you explore the map.</p>
-        <button type="submit" disabled={!draft.trim() || pending !== null} className="self-end">{pending ? 'Sending…' : 'Send'}</button>
-      </form>
-      </>}
     </div>
   );
 }
