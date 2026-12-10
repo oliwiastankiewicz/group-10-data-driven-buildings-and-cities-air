@@ -117,6 +117,17 @@ def build_graph(roads, user_type="pedestrian"):
 
     graph = nx.MultiDiGraph()
 
+    roads = roads.copy()
+
+    roads["length_m"] = pd.to_numeric(
+        roads["length_m"],
+        errors="coerce",
+    )
+
+    roads = roads[
+        (roads["u_node"] != roads["v_node"]) & (roads["length_m"] > 0.5)
+    ].copy()
+
     # Check whether each node ID has consistent coordinates
     node_coordinates = {}
 
@@ -214,14 +225,6 @@ def build_graph(roads, user_type="pedestrian"):
             else:
                 graph.add_edge(u, v, **attributes)
                 graph.add_edge(v, u, **attributes)
-
-    roads = roads.copy()
-
-    roads["length_m"] = pd.to_numeric(roads["length_m"], errors="coerce")
-
-    roads = roads[
-        (roads["u_node"] != roads["v_node"]) & (roads["length_m"] > 0.5)
-    ].copy()
 
     if graph.number_of_edges() == 0:
         raise ValueError("The road graph is empty.")
@@ -578,6 +581,196 @@ def find_coolest_route(
         raise nx.NetworkXNoPath("No candidate route satisfies the detour limit.")
 
     return get_route_result(graph, best_path, origin_snap_m, destination_snap_m)
+
+
+# ==================================================
+# 11. MAIN FUNCTION: FIND SHORTEST AND COOLEST ROUTES
+# ==================================================
+
+
+def find_coolest_path(
+    start_lon,
+    start_lat,
+    end_lon,
+    end_lat,
+    departure_time,
+    user_type="pedestrian",
+):
+    """
+    Calculate two alternative routes between the same locations:
+
+    1. Shortest route: minimises walking travel time.
+    2. Coolest route: minimises mean thermal exposure,
+       subject to the maximum detour factor.
+
+    Both routes use the same road network and departure-time raster.
+    """
+
+    import time
+
+    total_start = time.perf_counter()
+
+    def report(stage, start):
+        elapsed = time.perf_counter() - start
+        print(f"[TIMING] {stage}: {elapsed:.2f} seconds")
+
+    # --------------------------------------------------
+    # 1. Load road data
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    roads, _ = load_data()
+
+    report("Load road data", step_start)
+
+    # --------------------------------------------------
+    # 2. Build graph
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    graph = build_graph(roads, user_type=user_type)
+
+    report("Build graph", step_start)
+
+    # --------------------------------------------------
+    # 3. Select departure-time raster
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    raster_path = find_pet_raster(departure_time)
+
+    report("Select thermal raster", step_start)
+
+    print(f"[INFO] Thermal raster: {raster_path.name}")
+
+    # --------------------------------------------------
+    # 4. Sample thermal values along road segments
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    graph = add_pet_to_graph(graph, raster_path)
+
+    report("Sample thermal raster", step_start)
+
+    # --------------------------------------------------
+    # 5. Prepare routing graph
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    graph = make_routing_graph(graph)
+
+    report("Prepare routing graph", step_start)
+
+    # --------------------------------------------------
+    # 6. Snap origin and destination to road nodes
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    origin_node, origin_snap = nearest_node(
+        graph,
+        float(start_lon),
+        float(start_lat),
+    )
+
+    destination_node, destination_snap = nearest_node(
+        graph,
+        float(end_lon),
+        float(end_lat),
+    )
+
+    report("Find nearest road nodes", step_start)
+
+    # --------------------------------------------------
+    # 7. Check connectivity
+    # --------------------------------------------------
+
+    if not nx.has_path(graph, origin_node, destination_node):
+        raise nx.NetworkXNoPath("No route connects the selected locations.")
+
+    # --------------------------------------------------
+    # 8. Calculate shortest route
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    shortest_path = nx.shortest_path(
+        graph,
+        origin_node,
+        destination_node,
+        weight="travel_time_min",
+    )
+
+    shortest_route = get_route_result(
+        graph,
+        shortest_path,
+        origin_snap,
+        destination_snap,
+    )
+
+    report("Calculate shortest route", step_start)
+
+    # --------------------------------------------------
+    # 9. Calculate coolest route
+    # --------------------------------------------------
+
+    step_start = time.perf_counter()
+
+    coolest_route = find_coolest_route(
+        graph,
+        origin_node,
+        destination_node,
+        origin_snap,
+        destination_snap,
+    )
+
+    report("Calculate coolest route", step_start)
+
+    # --------------------------------------------------
+    # 10. Compare alternatives
+    # --------------------------------------------------
+
+    distance_difference = coolest_route["distance_m"] - shortest_route["distance_m"]
+
+    time_difference = (
+        coolest_route["travel_time_min"] - shortest_route["travel_time_min"]
+    )
+
+    thermal_difference = coolest_route["mean_pet_c"] - shortest_route["mean_pet_c"]
+
+    result = {
+        "origin": {
+            "longitude": float(start_lon),
+            "latitude": float(start_lat),
+            "snap_distance_m": round(origin_snap, 2),
+        },
+        "destination": {
+            "longitude": float(end_lon),
+            "latitude": float(end_lat),
+            "snap_distance_m": round(destination_snap, 2),
+        },
+        "departure_time": str(departure_time),
+        "user_type": user_type,
+        "thermal_raster_used": raster_path.name,
+        "routes": {
+            "shortest": shortest_route,
+            "coolest": coolest_route,
+        },
+        "comparison": {
+            "additional_distance_m": round(distance_difference, 2),
+            "additional_travel_time_min": round(time_difference, 2),
+            "thermal_difference_c": round(thermal_difference, 2),
+        },
+    }
+
+    print(f"[TIMING] TOTAL Q2: " f"{time.perf_counter() - total_start:.2f} seconds")
+
+    return result
 
 
 # ==================================================
