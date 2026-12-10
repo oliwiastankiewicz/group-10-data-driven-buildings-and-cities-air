@@ -9,7 +9,7 @@ import { thermalFixture } from './test/analysisFixtures';
 import type { AnalysisQuery } from './api/contracts';
 
 beforeEach(() => sessionStorage.clear());
-const open = () => render(<MemoryRouter><App /></MemoryRouter>);
+const open = () => render(<MemoryRouter initialEntries={['/thermal']}><App /></MemoryRouter>);
 const query = (params: Record<string, string | number>): AnalysisQuery => ({
   scenario: String(params.scenario), hour: Number(params.hour), threshold: Number(params.threshold),
   activeInterventions: String(params.interventions || '').split(',').filter(Boolean), comparison: params.comparison as 'before' | 'after'
