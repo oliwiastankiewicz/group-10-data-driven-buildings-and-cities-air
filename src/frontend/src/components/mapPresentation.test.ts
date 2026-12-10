@@ -19,4 +19,5 @@ it('clamps the accessible temperature ramp and uses the same endpoints as its le
   expect(temperatureColor(50, true)).toBe('rgb(213,94,0)');
   expect(temperatureRamp(true)).toContain('rgb(0,114,178)');
   expect(temperatureRamp(true)).toContain('rgb(213,94,0)');
+  expect(temperatureRamp(true)).toContain('rgb(247,247,247) 50%');
 });

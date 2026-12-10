@@ -77,7 +77,7 @@ export function ProfileChart({
       <div className="legend-inline">
         {series.map((s, index) => (
           <span key={s.name}>
-            <i style={{ background: 'none', borderTop: `2px ${index % 3 === 0 || !(colorblind || highContrast) ? 'solid' : 'dashed'} ${colorblind || highContrast ? SERIES_COLORS[index % SERIES_COLORS.length] : s.color}` }} />
+            <i style={colorblind || highContrast ? { background: 'none', borderTop: `2px ${index % 3 === 0 ? 'solid' : index % 3 === 1 ? 'dashed' : 'dotted'} ${SERIES_COLORS[index % SERIES_COLORS.length]}` } : { background: s.color }} />
             {s.name}
           </span>
         ))}
