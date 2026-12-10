@@ -33,18 +33,18 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 .workspace-toolbar { position: relative; height: var(--toolbar-height); z-index: 20; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-bottom: 1px solid #dce1dc; background: #fff; }
 .workspace-brand { font-size: 16px; letter-spacing: -.5px; font-weight: 650; white-space: nowrap; margin-right: 12px; }
 .workspace-brand span { font-size: 12px; font-weight: 400; color: #6b736d; margin-left: 9px; letter-spacing: 0; }
-.mode-tabs { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 6px; background: #f1f3f0; }
-.mode-tabs button { border-color: transparent; background: none; color: #606962; min-height: 32px; }
+.mode-tabs { @apply flex items-center gap-[2px] p-[3px] rounded-[6px] bg-[#f1f3f0]; }
+.mode-tabs button { @apply border-transparent bg-transparent text-[#606962] min-h-8; }
 .mode-tabs button[aria-selected='true'] { background: #fff; border-color: #dce1dc; color: #222c26; box-shadow: 0 1px 2px #1c2b2010; }
 .scenario-control { margin-left: auto; }
 .scenario-control select { min-width: 140px; font-size: 12px; }
-.dimension-control { display: flex; gap: 0; }
-.dimension-control button { border-radius: 0; padding: 6px 8px; }
+.dimension-control { @apply flex gap-0; }
+.dimension-control button { @apply rounded-none py-[6px] px-2; }
 .dimension-control button:first-child { border-radius: 5px 0 0 5px; }
 .dimension-control button:last-child { border-radius: 0 5px 5px 0; border-left: 0; }
 .dimension-control button[aria-pressed='true'] { background: #e7ece7; color: #263d30; }
-.toolbar-actions { display: flex; gap: 4px; }
-.toolbar-actions > button { border-color: transparent; padding: 6px 8px; }
+.toolbar-actions { @apply flex gap-1; }
+.toolbar-actions > button { @apply border-transparent py-[6px] px-2; }
 .toolbar-actions > button[aria-expanded='true'] { background: #edf1ec; }
 .panel-toggle { display: grid; place-items: center; padding: 8px; }
 .utility-popover { position: absolute; z-index: 35; right: 18px; top: calc(100% + 8px); width: 300px; max-height: calc(100dvh - 90px); overflow-y: auto; padding: 18px; border: 1px solid #d4dcd4; border-radius: 7px; background: #fff; box-shadow: 0 8px 26px #233c2020; }
@@ -52,8 +52,8 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 .utility-heading h2 { font-size: 15px; font-weight: 600; }
 .utility-heading button { border: 0; font-size: 20px; min-height: 26px; padding: 0 6px; }
 .utility-popover p { line-height: 1.65; color: #515c54; margin: 10px 0; font-size: 12px; }
-.check-label { display: flex; align-items: center; gap: 10px; min-height: 38px; }
-.reset-settings { width: 100%; margin-top: 6px; }
+.check-label { @apply flex items-center gap-[10px] min-h-[38px]; }
+.reset-settings { @apply w-full mt-[6px]; }
 .workspace-map { position: absolute; top: var(--toolbar-height); bottom: 0; left: 0; right: var(--map-right); background: #efece3; }
 .map { position: absolute; inset: 0; }
 .map canvas { display: block; width: 100%; height: 100%; }
