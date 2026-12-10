@@ -1,3 +1,6 @@
+import { WorkspaceUtilities } from './WorkspaceUtilities';
+import { MODES, WorkspaceModeTabs } from './WorkspaceModeTabs';
+import { ComparisonControl, DimensionControl } from './WorkspaceViewControls';
 import { useAnalysis } from '../state/useAnalysis';
 import { fetchConnectivity, fetchInterventions, fetchThermal } from '../api/analysis';
 import { useEffect, useRef, useState } from 'react';
@@ -11,18 +14,6 @@ import { scenarios } from '../data/cityData';
 import { LayerState, useAppState } from '../state/AppContext';
 
 export type AnalysisMode = 'thermal' | 'connectivity' | 'interventions';
-const MODES: [AnalysisMode, string, string][] = [
-  ['thermal', 'Thermal', '/thermal'],
-  ['connectivity', 'Connectivity', '/connectivity'],
-  ['interventions', 'Interventions', '/planning']
-];
-const LAYERS = [
-  ['thermal', 'Temperature field'],
-  ['buildings', 'Buildings'],
-  ['routes', 'Cooling routes'],
-  ['nodes', 'Cooling nodes'],
-  ['barriers', 'Heat barriers']
-] as const;
 function defaultLayers(mode: AnalysisMode): LayerState {
   return {
     thermal: mode !== 'connectivity',
@@ -52,8 +43,6 @@ export function Workspace() {
   const [supports3D, setSupports3D] = useState(true);
   const [dimension, setDimension] = useState<'2d' | '3d'>('2d');
   const mapRef = useRef<CityMapHandle>(null);
-  const utilitiesRef = useRef<HTMLDivElement>(null);
-  const utilityButton = useRef<HTMLButtonElement | null>(null);
   const [pickedKind, setPickedKind] = useState<'node' | 'route' | null>(null);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const layerPath = useRef<string | null>(null);
@@ -63,15 +52,12 @@ export function Workspace() {
     hour,
     layers,
     setLayers,
-    toggleLayer,
     activeInterventions,
     comparison,
     setComparison,
     activeMods,
     unit,
-    setUnit,
     threshold,
-    setThreshold,
     temperature,
     resetState
   } = useAppState();
@@ -95,31 +81,6 @@ export function Workspace() {
     setUtility(pathname === '/settings' ? 'settings' : null);
     document.title = `Open City · ${MODES.find((m) => m[0] === mode)![1]}`;
   }, [layers, mode, pathname, pickedKind, setLayers]);
-  useEffect(() => {
-    const dismiss = (event: PointerEvent) => {
-      if (!utilitiesRef.current?.contains(event.target as Node))
-        setUtility(null);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && utility) {
-        setUtility(null);
-        utilityButton.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', dismiss);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [utility]);
-  const toggleUtility = (
-    value: 'layers' | 'settings' | 'info',
-    button: HTMLButtonElement
-  ) => {
-    utilityButton.current = button;
-    setUtility(utility === value ? null : value);
-  };
   const reset = () => {
     resetState();
     setLayers(defaultLayers(mode));
@@ -139,41 +100,7 @@ export function Workspace() {
         <h1 className="workspace-brand">
           Open City <span>Torino</span>
         </h1>
-        <div
-          role="tablist"
-          aria-label="Map view"
-          className="mode-tabs"
-          onKeyDown={(e) => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key))
-              return;
-            e.preventDefault();
-            const index = MODES.findIndex((m) => m[0] === mode);
-            const next =
-              e.key === 'Home'
-                ? 0
-                : e.key === 'End'
-                  ? 2
-                  : (index + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
-            setPanelTab('analysis');
-            navigate({ pathname: MODES[next][2], search });
-            e.currentTarget
-              .querySelectorAll<HTMLButtonElement>('[role="tab"]')[next].focus();
-          }}
-        >
-          {MODES.map(([id, label, path]) => (
-            <button
-              key={id}
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={mode === id}
-              aria-controls="analysis-panel"
-              tabIndex={mode === id ? 0 : -1}
-              onClick={() => { setPanelTab('analysis'); navigate({ pathname: path, search }); }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <WorkspaceModeTabs mode={mode} onSelect={(path) => { setPanelTab('analysis'); navigate({ pathname: path, search }); }} />
         <label className="scenario-control">
           <span className="visually-hidden">Scenario</span>
           <select
@@ -188,165 +115,9 @@ export function Workspace() {
             ))}
           </select>
         </label>
-        {activeInterventions.length > 0 && (
-          <div
-            className="comparison-control"
-            role="group"
-            aria-label="Intervention comparison"
-          >
-            {(['before', 'after'] as const).map((value) => (
-              <button
-                key={value}
-                aria-pressed={comparison === value}
-                onClick={() => setComparison(value)}
-              >
-                {value === 'before' ? 'Before' : 'After'}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="dimension-control" aria-label="Map dimensions">
-          {(['2d', '3d'] as const).map((value) => (
-            <button
-              key={value}
-              aria-pressed={dimension === value}
-              disabled={value === '3d' && !supports3D}
-              title={
-                value === '3d' && !supports3D ? '3D requires WebGL' : undefined
-              }
-              onClick={() => {
-                setDimension(value);
-                mapRef.current?.setMode(value);
-              }}
-            >
-              {value.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <div className="toolbar-actions" ref={utilitiesRef}>
-          {(['layers', 'settings', 'info'] as const).map((value) => (
-            <button
-              key={value}
-              aria-label={value[0].toUpperCase() + value.slice(1)}
-              title={value[0].toUpperCase() + value.slice(1)}
-              aria-expanded={utility === value}
-              aria-controls="workspace-utility"
-              onClick={(e) => toggleUtility(value, e.currentTarget)}
-            >
-              <svg
-                className="utility-icon"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                {value === 'layers' ? (
-                  <path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5" />
-                ) : value === 'settings' ? (
-                  <>
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" />
-                  </>
-                ) : (
-                  <>
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 10v7m0-11v1" />
-                  </>
-                )}
-              </svg>
-              <span>{value[0].toUpperCase() + value.slice(1)}</span>
-            </button>
-          ))}
-          {utility && (
-            <section
-              id="workspace-utility"
-              className="utility-popover"
-              role="dialog"
-              aria-label={utility[0].toUpperCase() + utility.slice(1)}
-            >
-              <div className="utility-heading">
-                <h2>{utility[0].toUpperCase() + utility.slice(1)}</h2>
-                <button
-                  aria-label="Close menu"
-                  onClick={() => {
-                    setUtility(null);
-                    utilityButton.current?.focus();
-                  }}
-                >
-                  ×
-                </button>
-              </div>
-              {utility === 'layers' &&
-                LAYERS.map(([key, label]) => (
-                  <label className="check-label" key={key}>
-                    <input
-                      type="checkbox"
-                      checked={layers[key]}
-                      onChange={() => toggleLayer(key)}
-                    />
-                    {label}
-                  </label>
-                ))}
-              {utility === 'settings' && (
-                <>
-                  <label className="field-label" htmlFor="units">
-                    Temperature units
-                  </label>
-                  <select
-                    id="units"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value as 'C' | 'F')}
-                  >
-                    <option value="C">Celsius (°C)</option>
-                    <option value="F">Fahrenheit (°F)</option>
-                  </select>
-                  <label className="field-label" htmlFor="settings-threshold">
-                    Comfort threshold{' '}
-                    <span>
-                      {temperature(threshold)} °{unit}
-                    </span>
-                  </label>
-                  <input
-                    id="settings-threshold"
-                    type="range"
-                    min="26"
-                    max="36"
-                    step="0.5"
-                    value={threshold}
-                    aria-valuetext={`${temperature(threshold)} °${unit}`}
-                    onChange={(e) => setThreshold(Number(e.target.value))}
-                  />
-                  <button className="reset-settings" onClick={reset}>
-                    Reset all settings
-                  </button>
-                </>
-              )}
-              {utility === 'info' && (
-                <>
-                  <p>
-                    Temperatures, cooling spaces, routes, intervention effects
-                    and costs are deterministic sample data for Torino. No live
-                    sensor feed or calibrated thermal-comfort model is
-                    connected.
-                  </p>
-                  <p>
-                    Usability compares local temperature with your comfort
-                    threshold. Connected hours measure fractional chain
-                    availability from 07:00 to 22:00.
-                  </p>
-                  <p>
-                    Selected interventions apply across views. Before shows the
-                    baseline; After shows their projected effects. Preferences
-                    last for this browser session.
-                  </p>
-                </>
-              )}
-            </section>
-          )}
-        </div>
+        <ComparisonControl enabled={activeInterventions.length > 0} value={comparison} onChange={setComparison} />
+        <DimensionControl dimension={dimension} supports3D={supports3D} onChange={(value) => { setDimension(value); mapRef.current?.setMode(value); }} />
+        <WorkspaceUtilities utility={utility} setUtility={setUtility} reset={reset} />
         <button
           className="export-control"
           aria-label="Export"
