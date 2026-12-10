@@ -189,56 +189,58 @@ def test_conversations_continue_without_crossing_sessions_and_roles_can_change()
 
 
 @pytest.mark.parametrize(
-    "name,arguments,field",
+    "name,arguments,field,context_field",
     [
         (
             "comfortable_hours",
-            {"location": "City Park", "date": "today"},
-            "comfortable_periods",
+            {"destination_name": "Lo scugnizzo", "date": "2026-07-08", "top_n": 2},
+            "hours",
+            "simulation_date",
         ),
         (
-            "find_coolest_path",
-            {
-                "start": "Station",
-                "destination": "Park",
-                "departure_time": "2026-07-08T15:00:00+02:00",
-            },
-            "recommended_route",
+            "suggest_interventions",
+            {"top_n": 2},
+            "candidates",
+            "simulation_time",
         ),
-        ("suggest_interventions", {"area": "Centro"}, "suggestions"),
     ],
 )
-def test_real_tools_return_illustrative_data_to_the_model(name, arguments, field):
+def test_source_tools_return_recorded_results_to_the_model(
+    name, arguments, field, context_field
+):
     transport = FakeGroq(
         FakeMessage(tool_calls=[tool_call(name, arguments)]),
-        FakeMessage("These results are illustrative."),
+        FakeMessage("Here are the recorded results."),
     )
     assert (
         ShadePathChatbot(transport).chat("Help me", "one")
-        == "These results are illustrative."
+        == "Here are the recorded results."
     )
     result = json.loads(transport.requests[1]["messages"][-1]["content"])
-    assert result["success"] is True
-    assert result["data"]["demo_data"] is True
-    assert field in result["data"]
-    assert (
-        "Clearly communicate when information is demo data"
-        in transport.requests[0]["messages"][0]["content"]
-    )
+    assert result[field]
+    assert result[context_field]
+    assert "error" not in result
 
 
 @pytest.mark.parametrize(
-    "arguments", [{}, {"location": 123}, {"location": "Park", "unexpected": "x"}]
+    "arguments,error",
+    [
+        ({}, "Provide either a destination name"),
+        ({"destination_name": 123}, "destination_name must be a string"),
+        (
+            {"destination_name": "Lo scugnizzo", "unexpected": "x"},
+            "Unsupported tool argument: unexpected",
+        ),
+    ],
 )
-def test_invalid_tool_arguments_are_reported_to_model(arguments):
+def test_invalid_tool_arguments_are_reported_to_model(arguments, error):
     transport = FakeGroq(
         FakeMessage(tool_calls=[tool_call("comfortable_hours", arguments)]),
         FakeMessage("Please clarify."),
     )
     assert ShadePathChatbot(transport).chat("Help", "one") == "Please clarify."
-    assert (
-        json.loads(transport.requests[1]["messages"][-1]["content"])["success"] is False
-    )
+    result = json.loads(transport.requests[1]["messages"][-1]["content"])
+    assert error in result["error"]
 
 
 def test_relative_departure_time_keeps_timezone():
