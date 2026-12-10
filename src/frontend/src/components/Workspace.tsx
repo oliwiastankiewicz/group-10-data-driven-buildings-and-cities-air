@@ -1,3 +1,4 @@
+import { HIGH_CONTRAST_COLORS } from './mapPresentation';
 import { WorkspaceUtilities } from './WorkspaceUtilities';
 import { MODES, WorkspaceModeTabs } from './WorkspaceModeTabs';
 import { ComparisonControl, DimensionControl } from './WorkspaceViewControls';
@@ -47,6 +48,7 @@ export function Workspace() {
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const layerPath = useRef<string | null>(null);
   const {
+    highContrast,
     scenario,
     setScenario,
     hour,
@@ -258,9 +260,9 @@ export function Workspace() {
           </>
         ) : (
           <>
-            <span className="legend-route" />
+            <span className="legend-route" style={highContrast ? {borderColor: HIGH_CONTRAST_COLORS.route} : undefined} />
             Open route
-            <span className="legend-route blocked" />
+            <span className="legend-route blocked" style={highContrast ? {borderColor: HIGH_CONTRAST_COLORS.barrier} : undefined} />
             Heat barrier
           </>
         )}

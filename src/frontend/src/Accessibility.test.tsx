@@ -1,0 +1,22 @@
+import { beforeEach, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import App from './App';
+beforeEach(() => sessionStorage.clear());
+it('persists high contrast across reloads while retaining selection, canvas and reset', async () => {
+  const user = userEvent.setup();
+  const mount = () => render(<MemoryRouter initialEntries={['/settings']}><App /></MemoryRouter>);
+  const first = mount();
+  const canvas = screen.getByLabelText('Map of central Torino').querySelector('canvas');
+  await user.click(screen.getByRole('checkbox', {name:'High contrast'}));
+  expect(document.documentElement).toHaveAttribute('data-contrast','high');
+  expect(screen.getByLabelText('Map of central Torino').querySelector('canvas')).toBe(canvas);
+  first.unmount();
+  mount();
+  expect(screen.getByRole('checkbox',{name:'High contrast'})).toBeChecked();
+  expect(document.documentElement).toHaveAttribute('data-contrast','high');
+  await user.click(screen.getByRole('button',{name:'Reset all settings'}));
+  expect(screen.getByRole('checkbox',{name:'High contrast'})).not.toBeChecked();
+  expect(document.documentElement).toHaveAttribute('data-contrast','standard');
+});
