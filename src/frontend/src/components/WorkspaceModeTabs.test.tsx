@@ -8,7 +8,7 @@ it('navigates from focus while a route update is still pending', async () => {
   const navigate = vi.fn();
   render(<WorkspaceModeTabs mode="thermal" onSelect={navigate} />);
   screen.getByRole('tab', {name:'Thermal'}).focus();
-  await user.keyboard('{End}{Home}{ArrowRight}');
-  expect(navigate.mock.calls.map(([path]) => path)).toEqual(['/planning', '/thermal', '/connectivity']);
-  expect(screen.getByRole('tab', {name:'Connectivity'})).toHaveFocus();
+  await user.keyboard('{End}{ArrowRight}{End}{ArrowLeft}{Home}');
+  expect(navigate.mock.calls.map(([path]) => path)).toEqual(['/planning', '/thermal', '/planning', '/connectivity', '/thermal']);
+  expect(screen.getByRole('tab', {name:'Thermal'})).toHaveFocus();
 });
