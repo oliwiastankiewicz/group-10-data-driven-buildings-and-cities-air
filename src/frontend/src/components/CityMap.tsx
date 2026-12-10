@@ -3,6 +3,7 @@ import { pickMapFeature } from './mapPicking';
 import * as THREE from 'three';
 import {
   ScenarioMods,
+  DerivedState,
   buildCity,
   derive,
   home,
@@ -28,6 +29,7 @@ export interface CityMapHandle {
 }
 
 interface CityMapProps {
+  analysis?: DerivedState;
   selectedRouteId?: string | null;
   onPickRoute?: (id: string) => void;
   on3DAvailable?: (available: boolean) => void;
@@ -99,6 +101,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
     selectedRouteId = null,
     onPickRoute,
     mods = {},
+    analysis,
     initialMode = '3d',
     showOpenRoutes = true,
     on3DAvailable
@@ -116,7 +119,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
     selectedNodeId,
     selectedRouteId,
     mods,
-    showOpenRoutes
+    showOpenRoutes,
+    analysis
   });
   stateRef.current = {
     scenario,
@@ -126,7 +130,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
     selectedNodeId,
     selectedRouteId,
     mods,
-    showOpenRoutes
+    showOpenRoutes,
+    analysis
   };
 
   const routePickRef = useRef(onPickRoute);
@@ -151,7 +156,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
 
   useEffect(() => {
     refreshFnRef.current();
-  }, [mods.air, mods.node, mods.route, mods.sample, scenario, hour, threshold]);
+  }, [analysis, mods.air, mods.node, mods.route, mods.sample, scenario, hour, threshold]);
 
   useEffect(() => {
     syncLayersFnRef.current();
@@ -457,7 +462,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         }
       > = {};
 
-      const initDerived = derive(
+      const initDerived = stateRef.current.analysis ?? derive(
         stateRef.current.scenario,
         stateRef.current.hour,
         stateRef.current.threshold,
@@ -550,7 +555,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
 
       const refreshScene = () => {
         const s = stateRef.current;
-        const d = derive(s.scenario, s.hour, s.threshold, s.mods);
+        const d = s.analysis ?? derive(s.scenario, s.hour, s.threshold, s.mods);
         const og = ovCanvas.getContext('2d');
 
         if (og) {
@@ -835,7 +840,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         );
 
         const st = stateRef.current;
-        const d = derive(st.scenario, st.hour, st.threshold, st.mods);
+        const d = st.analysis ?? derive(st.scenario, st.hour, st.threshold, st.mods);
 
         if (st.layers.thermal) {
           const cols = 40;
@@ -1021,7 +1026,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         if (moved) return;
         const rect = canvas.getBoundingClientRect(),
           st = stateRef.current;
-        const d = derive(st.scenario, st.hour, st.threshold, st.mods),
+        const d = st.analysis ?? derive(st.scenario, st.hour, st.threshold, st.mods),
           { point } = projection();
         const feature = pickMapFeature(
           { x: e.clientX - rect.left, y: e.clientY - rect.top },

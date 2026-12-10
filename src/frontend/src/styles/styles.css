@@ -178,3 +178,6 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 @media (max-width: 1300px) { .workspace-brand span { display: none; } .workspace-toolbar { gap: 8px; padding: 0 12px; } .workspace-brand { margin-right: 0; } }
 @media (max-width: 960px) { .map-workspace { --toolbar-height: 104px; } .workspace-toolbar { flex-wrap: wrap; align-content: center; } .mode-tabs { order: 5; flex: 1; width: auto; } .comparison-control { order: 6; } }
 @media (max-width: 600px) { .mode-tabs { width: auto; } .comparison-control button { padding: 6px; font-size: 11px; } }
+
+.analysis-fetch-state { position: absolute; z-index: 6; left: 64px; right: calc(var(--map-right) + 16px); top: calc(var(--toolbar-height) + 76px); padding: 18px; border: 1px solid #d5dcd5; border-radius: 6px; background: white; line-height: 1.6; }
+.analysis-fetch-state button { margin-top: 12px; }

@@ -1,3 +1,4 @@
+import type { ThermalResponse } from '../api/contracts';
 import {
   connectedHours,
   dayProfile,
@@ -13,6 +14,7 @@ import { hourLabel } from '../state/AppContext';
 import type { AnalysisMode } from './Workspace';
 
 export interface FigureOptions {
+  thermal?: ThermalResponse;
   comparison?: Comparison;
   mode: AnalysisMode;
   scenario: string;
@@ -56,7 +58,7 @@ export function buildFigure(options: FigureOptions): string {
   add('title', {}, `Open City · ${title}`);
   label(`Open City / ${title}`, 24, 28, 18);
   label(
-    `${getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
+    `${options.thermal?.state.scenario.label ?? getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
     24,
     52
   );
@@ -64,7 +66,7 @@ export function buildFigure(options: FigureOptions): string {
     ? (options.comparison ?? 'after')
     : 'before';
   const mods = comparisonMods(activeInterventions, comparison);
-  const d = derive(scenario, hour, threshold, mods);
+  const d = mode === 'thermal' && options.thermal ? options.thermal.state : derive(scenario, hour, threshold, mods);
   label(
     `Comparison: ${comparison === 'before' ? 'Before' : 'After'} · Air ${temperature(d.air)} · Usable ${Math.round(d.usableShare * 100)}%`,
     24,
@@ -110,7 +112,7 @@ export function buildFigure(options: FigureOptions): string {
   } else {
     const series =
       mode === 'thermal'
-        ? [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
+        ? options.thermal?.series ?? [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
             name: n.name,
             color: ['#c65b4b', '#378b75', '#367e9b'][i],
             values: getScenario(scenario).curve.map(

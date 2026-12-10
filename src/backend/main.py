@@ -5,12 +5,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .api.chat import router as chat_router
+from .api.analysis import router as analysis_router
+from .services.analysis import AnalysisService
 from .clients.groq import create_client
 from .config import Settings
 from .services.chat import ShadePathChatbot
 
 
-def create_app(*, chat_client=None, settings: Settings | None = None):
+def create_app(*, chat_client=None, settings: Settings | None = None, analysis_dataset=None):
     config = settings or Settings.from_env()
     service = None
     client = chat_client
@@ -32,8 +34,10 @@ def create_app(*, chat_client=None, settings: Settings | None = None):
             client.close()
 
     app = FastAPI(title="Open City API", lifespan=lifespan)
+    app.state.analysis = AnalysisService(analysis_dataset)
     app.state.get_chat_service = get_chat_service
     app.include_router(chat_router)
+    app.include_router(analysis_router)
 
     @app.get("/api/health")
     def health():
