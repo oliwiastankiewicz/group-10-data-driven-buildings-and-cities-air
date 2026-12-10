@@ -1,4 +1,4 @@
-import type { ConnectivityResponse, ThermalResponse } from '../api/contracts';
+import type { ConnectivityResponse, InterventionsResponse, ThermalResponse } from '../api/contracts';
 import {
   connectedHours,
   dayProfile,
@@ -16,6 +16,7 @@ import type { AnalysisMode } from './Workspace';
 export interface FigureOptions {
   thermal?: ThermalResponse;
   connectivity?: ConnectivityResponse;
+  planning?: InterventionsResponse;
   comparison?: Comparison;
   mode: AnalysisMode;
   scenario: string;
@@ -59,15 +60,15 @@ export function buildFigure(options: FigureOptions): string {
   add('title', {}, `Open City · ${title}`);
   label(`Open City / ${title}`, 24, 28, 18);
   label(
-    `${options.thermal?.state.scenario.label ?? options.connectivity?.state.scenario.label ?? getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
+    `${options.thermal?.state.scenario.label ?? options.connectivity?.state.scenario.label ?? options.planning?.state.scenario.label ?? getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
     24,
     52
   );
   const comparison = activeInterventions.length
     ? (options.comparison ?? 'after')
     : 'before';
-  const mods = comparisonMods(activeInterventions, comparison);
-  const remote = mode === 'thermal' ? options.thermal : mode === 'connectivity' ? options.connectivity : undefined;
+  const mods = options.thermal?.mods ?? options.connectivity?.mods ?? options.planning?.mods ?? comparisonMods(activeInterventions, comparison);
+  const remote = mode === 'thermal' ? options.thermal : mode === 'connectivity' ? options.connectivity : options.planning;
   const d = remote?.state ?? derive(scenario, hour, threshold, mods);
   label(
     `Comparison: ${comparison === 'before' ? 'Before' : 'After'} · Air ${temperature(d.air)} · Usable ${Math.round(d.usableShare * 100)}%`,
@@ -107,7 +108,7 @@ export function buildFigure(options: FigureOptions): string {
     });
     label('Solid: open route · Dashed: heat barrier', 24, 390, 11);
     label(
-      `${d.passableRoutes}/${d.routes.length} routes open · ${(options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
+      `${d.passableRoutes}/${d.routes.length} routes open · ${(options.planning?.connected_hours ?? options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
       24,
       420
     );
@@ -126,12 +127,12 @@ export function buildFigure(options: FigureOptions): string {
             {
               name: 'Before',
               color: '#c65b4b',
-              values: dayProfile(scenario, threshold).map((p) => p.air)
+              values: options.planning?.baseline_air_profile ?? dayProfile(scenario, threshold).map((p) => p.air)
             },
             {
               name: 'After',
               color: '#378b75',
-              values: dayProfile(
+              values: options.planning?.projected_air_profile ?? dayProfile(
                 scenario,
                 threshold,
                 modsFor(activeInterventions)
@@ -190,17 +191,18 @@ export function buildFigure(options: FigureOptions): string {
       add(
         'desc',
         {},
-        interventions
+        (options.planning?.catalogue ?? interventions)
           .filter((i) => activeInterventions.includes(i.id))
           .map((i) => i.title)
           .join('; ') || 'No interventions selected'
       );
       label(
-        `${activeInterventions.length} interventions · ${d.accessibleNodes} usable spaces · ${(options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
+        `${activeInterventions.length} interventions · ${d.accessibleNodes} usable spaces · ${(options.planning?.connected_hours ?? options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
         24,
         438,
         11
       );
+      if (options.planning) label(`Illustrative cost estimate: ${new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(options.planning.estimated_cost_eur)}`, 24, 455, 9);
     }
   }
   return new XMLSerializer().serializeToString(svg);

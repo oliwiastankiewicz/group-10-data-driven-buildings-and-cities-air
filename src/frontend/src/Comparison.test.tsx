@@ -17,7 +17,7 @@ it('shares a selected intervention across views and compares baseline without re
   ).not.toBeInTheDocument();
   const map = screen.getByLabelText('Map of central Torino');
   const canvas = map.querySelector('canvas');
-  await user.click(screen.getByRole('button', { name: 'Select all' }));
+  await user.click(await screen.findByRole('button', { name: 'Select all' }));
   expect(screen.getByRole('button', { name: 'After' })).toHaveAttribute(
     'aria-pressed',
     'true'
@@ -72,7 +72,7 @@ it('previews an individual toggle and removes comparison when the last selection
       <App />
     </MemoryRouter>
   );
-  await user.click(screen.getByRole('checkbox', { name: /Shade sails/ }));
+  await user.click(await screen.findByRole('checkbox', { name: /Shade sails/ }));
   await user.click(screen.getByRole('tab', { name: 'Thermal' }));
   expect(screen.getByText('36.0 °C', { selector: 'dd' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Before' }));

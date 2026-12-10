@@ -1,4 +1,4 @@
-import type { ConnectivityResponse, ThermalResponse } from '../api/contracts';
+import type { ConnectivityResponse, InterventionsResponse, ThermalResponse } from '../api/contracts';
 import {
   chainCredit,
   connectedHours,
@@ -16,6 +16,7 @@ import type { AnalysisMode } from './Workspace';
 interface ModePanelProps {
   thermal?: ThermalResponse;
   connectivity?: ConnectivityResponse;
+  planning?: InterventionsResponse;
   selectionKind: 'node' | 'route' | null;
   mode: AnalysisMode;
   selectedNode: string | null;
@@ -29,6 +30,7 @@ interface ModePanelProps {
 export function ModePanel({
   thermal,
   connectivity,
+  planning,
   mode,
   selectionKind,
   selectedNode,
@@ -51,15 +53,16 @@ export function ModePanel({
     toggleLayer,
     activeMods
   } = useAppState();
-  const remote = mode === 'thermal' ? thermal : mode === 'connectivity' ? connectivity : undefined;
-  const mods = activeMods;
+  const remote = mode === 'thermal' ? thermal : mode === 'connectivity' ? connectivity : planning;
+  const catalogue = planning?.catalogue ?? interventions;
+  const mods = remote?.mods ?? activeMods;
   const projectedMods = modsFor(active);
   const projected = remote ? remote.projected : derive(scenario, hour, threshold, projectedMods);
   const baseline = remote ? remote.baseline : derive(scenario, hour, threshold);
   const d = remote ? remote.state : derive(scenario, hour, threshold, mods);
   const node = d.nodes.find((n) => n.id === selectedNode);
   const route = d.routes.find((r) => r.id === selectedRoute)!;
-  const hours = connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods);
+  const hours = planning?.connected_hours ?? connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods);
   const series = mode === 'thermal' && thermal ? thermal.series : [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
     name: n.name,
     color: ['#C65B4B', '#378B75', '#367E9B'][i],
@@ -204,18 +207,19 @@ export function ModePanel({
       )}
       {mode === 'interventions' && (
         <>
+          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative cooling effects and placeholder costs.</p>
           {selectionReadout}
           <div className="preset-row">
             <button onClick={() => setActive(['shade', 'link'])}>
               Quick shade
             </button>
-            <button onClick={() => setActive(interventions.map((i) => i.id))}>
+            <button onClick={() => setActive(catalogue.map((i) => i.id))}>
               Select all
             </button>
             <button onClick={() => setActive([])}>Clear</button>
           </div>
           <div className="intervention-list">
-            {interventions.map((i) => (
+            {catalogue.map((i) => (
               <label key={i.id}>
                 <input
                   type="checkbox"
@@ -255,8 +259,8 @@ export function ModePanel({
           {mode === 'thermal'
             ? `${((projected.air - baseline.air) * (unit === 'F' ? 1.8 : 1)).toFixed(1)} °${unit} · +${Math.round(projected.usableShare * 100) - Math.round(baseline.usableShare * 100)} pp usable`
             : mode === 'connectivity'
-              ? `+${projected.passableRoutes - baseline.passableRoutes} open routes · +${((connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`
-              : `+${projected.accessibleNodes - baseline.accessibleNodes} spaces · +${((connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`}
+              ? `+${projected.passableRoutes - baseline.passableRoutes} open routes · +${((planning?.projected_connected_hours ?? connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (planning?.baseline_connected_hours ?? connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`
+              : `+${projected.accessibleNodes - baseline.accessibleNodes} spaces · +${((planning?.projected_connected_hours ?? connectivity?.projected_connected_hours ?? connectedHours(scenario, threshold, projectedMods)) - (planning?.baseline_connected_hours ?? connectivity?.baseline_connected_hours ?? connectedHours(scenario, threshold))).toFixed(1)} h`}
         </p>
       )}
       <details className="analysis-details">
@@ -347,13 +351,13 @@ export function ModePanel({
           <>
             <HourStrip
               label="Baseline"
-              values={Array.from({ length: 24 }, (_, h) =>
+              values={planning?.baseline_chain_profile ?? Array.from({ length: 24 }, (_, h) =>
                 chainCredit(scenario, h, threshold)
               )}
             />
             <HourStrip
               label="With selection"
-              values={Array.from({ length: 24 }, (_, h) =>
+              values={planning?.projected_chain_profile ?? Array.from({ length: 24 }, (_, h) =>
                 chainCredit(scenario, h, threshold, projectedMods)
               )}
             />
@@ -363,12 +367,12 @@ export function ModePanel({
                 {
                   name: 'Baseline',
                   color: '#C65B4B',
-                  values: dayProfile(scenario, threshold).map((p) => p.air)
+                  values: planning?.baseline_air_profile ?? dayProfile(scenario, threshold).map((p) => p.air)
                 },
                 {
                   name: 'With selection',
                   color: '#378B75',
-                  values: dayProfile(scenario, threshold, projectedMods).map(
+                  values: planning?.projected_air_profile ?? dayProfile(scenario, threshold, projectedMods).map(
                     (p) => p.air
                   )
                 }
@@ -381,7 +385,7 @@ export function ModePanel({
                 currency: 'EUR',
                 notation: 'compact'
               }).format(
-                interventions
+                planning?.estimated_cost_eur ?? catalogue
                   .filter((i) => active.includes(i.id))
                   .reduce(
                     (sum, i) =>

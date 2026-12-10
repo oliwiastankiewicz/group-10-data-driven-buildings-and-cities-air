@@ -22,6 +22,7 @@ export interface AnalysisQuery {
 }
 
 export interface AnalysisResponse {
+  mods: Required<import('../data/cityData').ScenarioMods>;
   demo_data: true;
   source: string;
   state: import('../data/cityData').DerivedState;
@@ -43,4 +44,12 @@ export interface ConnectivityResponse extends AnalysisResponse {
   chain_profile: number[];
   baseline_chain_profile: number[];
   projected_chain_profile: number[];
+}
+
+
+export interface InterventionsResponse extends ConnectivityResponse {
+  catalogue: Pick<import('../data/cityData').Intervention, 'id' | 'title' | 'where' | 'tag' | 'cost' | 'effort'>[];
+  estimated_cost_eur: number;
+  baseline_air_profile: number[];
+  projected_air_profile: number[];
 }
