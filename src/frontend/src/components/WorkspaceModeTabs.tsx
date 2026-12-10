@@ -27,9 +27,8 @@ export function WorkspaceModeTabs({
               ? 2
               : (index + (e.key === "ArrowRight" ? 1 : 2)) % 3;
         onSelect(MODES[next][2]);
-        e.currentTarget
-          .querySelectorAll<HTMLButtonElement>('[role="tab"]')
-          [next].focus();
+        const tabs = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+        tabs[next].focus();
       }}
     >
       {MODES.map(([id, label, path]) => (
