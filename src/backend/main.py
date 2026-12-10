@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from .api.chat import router as chat_router
 from .api.analysis import router as analysis_router
+from .api.form import router as form_router
 from .services.analysis import AnalysisService
 from .clients.groq import create_client
 from .config import Settings
@@ -38,6 +39,7 @@ def create_app(*, chat_client=None, settings: Settings | None = None, analysis_d
     app.state.get_chat_service = get_chat_service
     app.include_router(chat_router)
     app.include_router(analysis_router)
+    app.include_router(form_router)
 
     @app.get("/api/health")
     def health():

@@ -2,7 +2,10 @@
 
 from typing import Any
 
+import networkx as nx
+
 from .services.routing import find_destination_routes, find_coolest_path
+from .services.places import resolve_place
 from .services.urban_analysis import (
     comfortable_hours,
     suggest_interventions,
@@ -34,6 +37,22 @@ def validate_coordinates(lon: Any, lat: Any, label: str):
     return lon, lat
 
 
+def resolve_point(data: dict, prefix: str, label: str):
+    """Use a named place when given, otherwise validated coordinates."""
+
+    name = data.get(f"{prefix}_name")
+
+    if name:
+        place = resolve_place(name)
+        return place["longitude"], place["latitude"]
+
+    return validate_coordinates(
+        data.get(f"{prefix}_lon"),
+        data.get(f"{prefix}_lat"),
+        label,
+    )
+
+
 def run_form_request(data: dict) -> dict:
     """
     Receive form inputs, call the relevant ShadePath function,
@@ -59,11 +78,15 @@ def run_form_request(data: dict) -> dict:
         # --------------------------------------------------
         if task == "comfortable_hours":
 
-            lon, lat = validate_coordinates(
-                data.get("longitude"),
-                data.get("latitude"),
-                "Location",
-            )
+            destination_name = data.get("destination_name")
+            lon = lat = None
+
+            if not destination_name:
+                lon, lat = validate_coordinates(
+                    data.get("longitude"),
+                    data.get("latitude"),
+                    "Location",
+                )
 
             date = data.get("date")
             top_n = int(data.get("top_n", 5))
@@ -72,6 +95,7 @@ def run_form_request(data: dict) -> dict:
                 raise ValueError("top_n must be between 1 and 24.")
 
             result = comfortable_hours(
+                destination_name=destination_name,
                 longitude=lon,
                 latitude=lat,
                 date=date,
@@ -83,17 +107,8 @@ def run_form_request(data: dict) -> dict:
         # --------------------------------------------------
         elif task == "coolest_route":
 
-            start_lon, start_lat = validate_coordinates(
-                data.get("start_lon"),
-                data.get("start_lat"),
-                "Starting point",
-            )
-
-            end_lon, end_lat = validate_coordinates(
-                data.get("end_lon"),
-                data.get("end_lat"),
-                "Destination",
-            )
+            start_lon, start_lat = resolve_point(data, "start", "Starting point")
+            end_lon, end_lat = resolve_point(data, "end", "Destination")
 
             departure_time = data.get("departure_time")
 
@@ -114,11 +129,7 @@ def run_form_request(data: dict) -> dict:
         # --------------------------------------------------
         elif task == "destinations":
 
-            origin_lon, origin_lat = validate_coordinates(
-                data.get("origin_lon"),
-                data.get("origin_lat"),
-                "Starting point",
-            )
+            origin_lon, origin_lat = resolve_point(data, "origin", "Starting point")
 
             category = data.get("category", "restaurant")
             departure_time = data.get("departure_time")
@@ -171,6 +182,7 @@ def run_form_request(data: dict) -> dict:
         ValueError,
         FileNotFoundError,
         NotImplementedError,
+        nx.NetworkXNoPath,
     ) as error:
 
         return {

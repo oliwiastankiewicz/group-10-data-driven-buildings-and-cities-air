@@ -80,14 +80,18 @@ def tool_result(name, arguments):
     return json.loads(transport.requests[1]["messages"][-1]["content"])
 
 
-def test_legacy_path_tool_returns_illustrative_data_to_the_model():
+def test_coolest_path_tool_compares_real_shortest_and_coolest_routes():
     result = tool_result("find_coolest_path", {
-        "start": "Station", "destination": "Park",
+        "start_name": "Lo scugnizzo", "end_lon": 7.700322, "end_lat": 45.061260,
         "departure_time": "2026-07-08T15:00:00+02:00",
     })
-    assert result["success"] is True
-    assert result["data"]["demo_data"] is True
-    assert "recommended_route" in result["data"]
+    assert result["start"]["name"] == "Lo scugnizzo"
+    assert result["thermal_raster"].startswith("UTCI_")
+    shortest, coolest = result["shortest_route"], result["coolest_route"]
+    assert set(coolest) == {"distance_m", "travel_time_min", "mean_utci_c"}
+    assert coolest["mean_utci_c"] <= shortest["mean_utci_c"]
+    assert shortest["distance_m"] <= coolest["distance_m"]
+    assert "demo_data" not in result
 
 
 def test_comfortable_hours_tool_returns_recorded_hours_to_the_model():
@@ -116,8 +120,15 @@ def test_invalid_comfortable_hours_arguments_are_reported_to_model(arguments):
     assert "error" in tool_result("comfortable_hours", arguments)
 
 
-def test_invalid_legacy_path_arguments_are_reported_to_model():
-    assert tool_result("find_coolest_path", {})["success"] is False
+@pytest.mark.parametrize("arguments", [
+    {},
+    {"start_name": "Lo scugnizzo", "end_name": "Lo scugnizzo"},
+    {"start_name": "no such place", "end_lon": 7.7, "end_lat": 45.06, "departure_time": "15:00"},
+    {"end_lon": 7.7, "end_lat": 45.06, "departure_time": "15:00"},
+    {"start_lon": 200, "start_lat": 45, "end_lon": 7.7, "end_lat": 45.06, "departure_time": "15:00"},
+])
+def test_invalid_coolest_path_arguments_are_reported_to_model(arguments):
+    assert "error" in tool_result("find_coolest_path", arguments)
 
 
 def test_relative_departure_time_keeps_timezone():

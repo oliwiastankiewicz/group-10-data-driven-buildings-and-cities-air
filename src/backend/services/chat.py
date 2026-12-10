@@ -7,11 +7,12 @@ from threading import RLock
 import networkx as nx
 
 from ..prompts import build_system_prompt
-from ..tools import execute_tool, tools
+from ..tools import ToolValidationError, execute_tool, normalize_departure_time, tools
 
 from .urban_analysis import comfortable_hours, suggest_interventions
 
-from .routing import find_destination_routes
+from .places import json_safe, resolve_place, summarize_route
+from .routing import find_coolest_path, find_destination_routes
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +156,37 @@ INTERVENTIONS_TOOL = {
 }
 
 
+COOLEST_PATH_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "find_coolest_path",
+        "description": (
+            "Compare the shortest and the coolest walking route between "
+            "two points in the study area at a departure time, using the "
+            "modelled UTCI map. Give each end either as a place name from "
+            "the destination dataset or as longitude and latitude."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "start_name": {"type": "string", "description": "Known place name for the start."},
+                "start_lon": {"type": "number", "description": "Start longitude."},
+                "start_lat": {"type": "number", "description": "Start latitude."},
+                "end_name": {"type": "string", "description": "Known place name for the destination."},
+                "end_lon": {"type": "number", "description": "Destination longitude."},
+                "end_lat": {"type": "number", "description": "Destination latitude."},
+                "departure_time": {
+                    "type": "string",
+                    "description": "Departure time, for example 15:00 or an ISO datetime.",
+                },
+            },
+            "required": ["departure_time"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
 # Keep the existing tools, except the outdated dummy implementations.
 BASE_TOOLS = [
     tool
@@ -163,21 +195,17 @@ BASE_TOOLS = [
     not in {
         "suggest_interventions",
         "comfortable_hours",
+        "find_coolest_path",
     }
 ]
 
 ALL_TOOLS = BASE_TOOLS + [
     ROUTING_TOOL,
+    COOLEST_PATH_TOOL,
     COMFORTABLE_HOURS_TOOL,
     INTERVENTIONS_TOOL,
 ]
 
-q3_tools = [
-    tool for tool in ALL_TOOLS if tool["function"]["name"] == "suggest_interventions"
-]
-
-print("Number of Q3 tool definitions:", len(q3_tools))
-print("Q3 schema:", q3_tools[0]["function"]["parameters"])
 
 
 # ==================================================
@@ -313,6 +341,73 @@ def execute_routing_tool(arguments: dict, user_role: str) -> dict:
         return {"error": ("An unexpected error occurred while calculating routes.")}
 
 
+def _endpoint(arguments: dict, prefix: str, label: str):
+    name = arguments.get(f"{prefix}_name")
+    if name:
+        place = resolve_place(name)
+        return place["longitude"], place["latitude"], place["name"]
+    lon, lat = arguments.get(f"{prefix}_lon"), arguments.get(f"{prefix}_lat")
+    if lon is None or lat is None:
+        raise ValueError(f"{label}: give a known place name or longitude and latitude.")
+    lon, lat = float(lon), float(lat)
+    if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+        raise ValueError(f"{label}: coordinates are out of range.")
+    return lon, lat, None
+
+
+def execute_coolest_path_tool(arguments: dict, timezone: str, user_role: str) -> dict:
+    """Shortest vs coolest walking route between two points (real data)."""
+
+    if user_role == "delivery_driver":
+        return {
+            "error": (
+                "Delivery-driver routing is not fully implemented yet. "
+                "The current routing engine supports pedestrian routing."
+            )
+        }
+
+    try:
+        if not arguments.get("departure_time"):
+            raise ValueError("Please provide a departure time.")
+        departure_time = normalize_departure_time(
+            str(arguments["departure_time"]), timezone=timezone
+        )
+        start_lon, start_lat, start_name = _endpoint(arguments, "start", "Start")
+        end_lon, end_lat, end_name = _endpoint(arguments, "end", "Destination")
+
+        result = find_coolest_path(
+            start_lon=start_lon,
+            start_lat=start_lat,
+            end_lon=end_lon,
+            end_lat=end_lat,
+            departure_time=departure_time,
+        )
+    except (ValueError, ToolValidationError, nx.NetworkXNoPath) as error:
+        return {"error": str(error)}
+    except FileNotFoundError as error:
+        logger.exception("Routing data file could not be found.")
+        return {"error": f"Routing data unavailable: {error}"}
+    except Exception:
+        logger.exception("Unexpected coolest-path error.")
+        return {"error": "An unexpected error occurred while calculating the route."}
+
+    comparison = result["comparison"]
+    return json_safe({
+        "start": {"name": start_name, **result["origin"]},
+        "destination": {"name": end_name, **result["destination"]},
+        "departure_time": departure_time,
+        "thermal_raster": result["thermal_raster_used"],
+        "thermal_indicator": "mean UTCI along the route (°C)",
+        "shortest_route": summarize_route(result["routes"]["shortest"]),
+        "coolest_route": summarize_route(result["routes"]["coolest"]),
+        "comparison": {
+            "additional_distance_m": comparison["additional_distance_m"],
+            "additional_travel_time_min": comparison["additional_travel_time_min"],
+            "utci_difference_c": comparison["thermal_difference_c"],
+        },
+    })
+
+
 # ==================================================
 # TOOL DISPATCHER
 # ==================================================
@@ -340,6 +435,9 @@ def dispatch_tool(tool_call, timezone: str, user_role: str):
     # New destination-routing tool.
     if tool_name == "find_destination_routes":
         return execute_routing_tool(arguments, user_role)
+
+    if tool_name == "find_coolest_path":
+        return execute_coolest_path_tool(arguments, timezone, user_role)
 
     if tool_name == "comfortable_hours":
         try:
