@@ -77,3 +77,9 @@ it('exports the active Before or After analysis in every mode', () => {
     }
   }
 });
+it('exports the chosen palette and non-color barrier pattern', () => {
+  const svg = buildFigure({mode:'connectivity',scenario:'heatwave',hour:15,threshold:32,unit:'C',activeInterventions:[],colorblind:true});
+  const doc = new DOMParser().parseFromString(svg,'image/svg+xml');
+  expect(doc.querySelectorAll('polyline[stroke="#0072b2"]')).toHaveLength(2);
+  expect(doc.querySelectorAll('polyline[stroke="#d55e00"][stroke-dasharray="7 4"]')).toHaveLength(3);
+});

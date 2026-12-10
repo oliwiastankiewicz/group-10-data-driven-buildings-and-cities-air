@@ -11,3 +11,12 @@ it('keeps high-contrast markers above 3:1 against their opaque white halo', () =
     expect((background + .05) / (luminance(color) + .05)).toBeGreaterThanOrEqual(3);
   }
 });
+
+it('clamps the accessible temperature ramp and uses the same endpoints as its legend', async () => {
+  const { temperatureColor, temperatureRamp } = await import('./mapPresentation');
+  expect(temperatureColor(0, true)).toBe('rgb(0,114,178)');
+  expect(temperatureColor(32, true)).toBe('rgb(247,247,247)');
+  expect(temperatureColor(50, true)).toBe('rgb(213,94,0)');
+  expect(temperatureRamp(true)).toContain('rgb(0,114,178)');
+  expect(temperatureRamp(true)).toContain('rgb(213,94,0)');
+});

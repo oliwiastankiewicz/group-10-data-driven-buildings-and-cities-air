@@ -199,3 +199,5 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 :root[data-contrast='high'] .timeline__handle { background: #000; box-shadow: 0 0 0 2px #fff; }
 :root[data-contrast='high'] .temperature-ramp { outline: 1px solid #000; }
 :root[data-contrast='high'] svg text { fill: #000; }
+
+:root[data-palette='colorblind'] .legend-route.blocked { border-top-style: dashed; }

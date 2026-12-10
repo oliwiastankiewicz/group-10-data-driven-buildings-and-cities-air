@@ -1,5 +1,6 @@
+import { temperatureColor } from './mapPresentation';
 import { useEffect, useRef, useState } from 'react';
-import { getScenario, tempColor } from '../data/cityData';
+import { getScenario } from '../data/cityData';
 import { clamp, hourLabel, useAppState } from '../state/AppContext';
 
 interface TimelineProps {
@@ -15,7 +16,7 @@ export function Timeline({
   airProfile,
   showPlay = true
 }: TimelineProps) {
-  const { scenario, hour, setHour, activeMods } = useAppState();
+  const { scenario, hour, setHour, activeMods, colorblind } = useAppState();
   const scn = getScenario(scenario);
 
   const [playing, setPlaying] = useState(false);
@@ -130,8 +131,8 @@ export function Timeline({
             <i
               key={h}
               style={{
-                background: airProfile === null ? '#dde1dd' : tempColor(
-                  airProfile ? (airProfile[h] + airProfile[h + 1]) / 2 : (scn.curve[h] + scn.curve[h + 1]) / 2 + (activeMods.air ?? 0)
+                background: airProfile === null ? '#dde1dd' : temperatureColor(
+                  airProfile ? (airProfile[h] + airProfile[h + 1]) / 2 : (scn.curve[h] + scn.curve[h + 1]) / 2 + (activeMods.air ?? 0), colorblind
                 ),
                 opacity: 0.72
               }}

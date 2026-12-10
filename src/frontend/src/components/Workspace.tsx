@@ -1,4 +1,4 @@
-import { HIGH_CONTRAST_COLORS } from './mapPresentation';
+import { presentationColors, temperatureRamp } from './mapPresentation';
 import { WorkspaceUtilities } from './WorkspaceUtilities';
 import { MODES, WorkspaceModeTabs } from './WorkspaceModeTabs';
 import { ComparisonControl, DimensionControl } from './WorkspaceViewControls';
@@ -48,6 +48,7 @@ export function Workspace() {
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const layerPath = useRef<string | null>(null);
   const {
+    colorblind,
     highContrast,
     scenario,
     setScenario,
@@ -63,6 +64,7 @@ export function Workspace() {
     temperature,
     resetState
   } = useAppState();
+  const colors = presentationColors(highContrast, colorblind);
   const query = { scenario, hour, threshold, activeInterventions, comparison };
   const thermal = useAnalysis(query, mode === 'thermal', fetchThermal, 'Thermal');
   const connectivity = useAnalysis(query, mode === 'connectivity', fetchConnectivity, 'Connectivity');
@@ -127,6 +129,8 @@ export function Workspace() {
           title="Export figure"
           onClick={() =>
             downloadFigure({
+              colorblind,
+              highContrast,
               mode,
               thermal: mode === 'thermal' ? thermal.data : undefined,
               connectivity: mode === 'connectivity' ? connectivity.data : undefined,
@@ -253,19 +257,20 @@ export function Workspace() {
       <div className="map-legend" aria-label="Map legend">
         {layers.thermal ? (
           <>
-            <span className="temperature-ramp" />
+            <span className="temperature-ramp" style={{background:temperatureRamp(colorblind)}} />
             <span>
               {temperature(24)}–{temperature(40)} °{unit}
             </span>
           </>
         ) : (
           <>
-            <span className="legend-route" style={highContrast ? {borderColor: HIGH_CONTRAST_COLORS.route} : undefined} />
+            <span className="legend-route" style={{borderColor:colors.route}} />
             Open route
-            <span className="legend-route blocked" style={highContrast ? {borderColor: HIGH_CONTRAST_COLORS.barrier} : undefined} />
+            <span className="legend-route blocked" style={{borderColor:colors.barrier}} />
             Heat barrier
           </>
         )}
+        {colorblind && <span className="selection-key">Outline: selected</span>}
       </div>
       <div className="workspace-maptools">
         <button
