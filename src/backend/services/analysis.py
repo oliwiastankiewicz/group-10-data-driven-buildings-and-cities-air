@@ -73,7 +73,7 @@ class AnalysisService:
         mods = self.mods_for(active) if comparison == "after" else {}
         result["series"] = [{
             "name": node["name"], "color": ["#c65b4b", "#378b75", "#367e9b"][i],
-            "values": [t + node["shade"] + mods.get("air", 0) + mods.get("node", 0) for t in result["state"]["scenario"]["curve"]]
+            "values": [t + mods.get("air", 0) + node["shade"] + mods.get("node", 0) for t in result["state"]["scenario"]["curve"]]
         } for i, node in enumerate(self.data["nodes"][:3])]
         return ThermalResponse.model_validate(result)
 

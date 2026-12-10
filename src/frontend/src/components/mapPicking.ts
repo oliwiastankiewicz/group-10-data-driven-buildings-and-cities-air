@@ -9,6 +9,7 @@ export interface NodeTarget {
 export interface RouteTarget {
   id: string;
   points: ScreenPoint[];
+  highlighted?: boolean;
 }
 export type MapFeature = { kind: 'node' | 'route'; id: string };
 
@@ -44,15 +45,24 @@ export function pickMapFeature(
     }
   }
   if (node) return node;
-  let route: MapFeature | null = null;
+  let route: RouteTarget | null = null;
+  let highlighted: RouteTarget | null = null;
+  let highlightedDistance = radius;
   nearest = radius;
-  for (const r of routes)
+  for (const r of routes) {
     for (let i = 1; i < r.points.length; i++) {
       const distance = distanceToSegment(point, r.points[i - 1], r.points[i]);
       if (distance < nearest) {
         nearest = distance;
-        route = { kind: 'route', id: r.id };
+        route = r;
+      }
+      if (r.highlighted && distance < highlightedDistance) {
+        highlightedDistance = distance;
+        highlighted = r;
       }
     }
-  return route;
+  }
+  // Give the highlight priority when route hit distances are within one pixel.
+  if (highlighted && highlightedDistance <= nearest + 1) route = highlighted;
+  return route ? { kind: 'route', id: route.id } : null;
 }
