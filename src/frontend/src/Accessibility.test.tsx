@@ -20,3 +20,29 @@ it('persists high contrast across reloads while retaining selection, canvas and 
   expect(screen.getByRole('checkbox',{name:'High contrast'})).not.toBeChecked();
   expect(document.documentElement).toHaveAttribute('data-contrast','standard');
 });
+it('persists colorblind-friendly presentation with equivalent keyboard inspection and independent contrast', async () => {
+  const user = userEvent.setup();
+  const mount = () => render(<MemoryRouter initialEntries={['/settings']}><App /></MemoryRouter>);
+  const first = mount();
+  await user.click(screen.getByRole('checkbox',{name:'Colorblind-friendly palette'}));
+  expect(document.documentElement).toHaveAttribute('data-palette','colorblind');
+  await user.click(screen.getByRole('checkbox',{name:'High contrast'}));
+  await user.click(screen.getByRole('button',{name:'Close menu'}));
+  await user.selectOptions(await screen.findByLabelText('Cooling location'),'n01');
+  expect(screen.getByText('36.9 °C · Above threshold')).toBeVisible();
+  first.unmount();
+  mount();
+  expect(screen.getByRole('checkbox',{name:'Colorblind-friendly palette'})).toBeChecked();
+  expect(screen.getByRole('checkbox',{name:'High contrast'})).toBeChecked();
+  await user.click(screen.getByRole('button',{name:'Reset all settings'}));
+  expect(screen.getByRole('checkbox',{name:'Colorblind-friendly palette'})).not.toBeChecked();
+});
+it('renders matching blue/orange route keys with dashed barriers and a selection cue', async () => {
+  sessionStorage.setItem('oc.colorblind','true');
+  render(<MemoryRouter initialEntries={['/connectivity']}><App /></MemoryRouter>);
+  await screen.findByLabelText('Corridor');
+  const legend = screen.getByLabelText('Map legend');
+  expect(legend.querySelector('.legend-route')).toHaveStyle({borderColor:'#0072b2'});
+  expect(legend.querySelector('.legend-route.blocked')).toHaveStyle({borderColor:'#d55e00'});
+  expect(legend).toHaveTextContent('Outline: selected');
+});

@@ -1,3 +1,4 @@
+import { SERIES_COLORS } from './mapPresentation';
 import { hourLabel, useAppState } from '../state/AppContext';
 
 export interface ProfileSeries {
@@ -12,7 +13,7 @@ export function ProfileChart({
   series: ProfileSeries[];
   title: string;
 }) {
-  const { hour, threshold, temperature, unit } = useAppState();
+  const { hour, threshold, temperature, unit, colorblind, highContrast } = useAppState();
   const low = Math.min(20, ...series.flatMap((s) => s.values)) - 1;
   const high = Math.max(40, ...series.flatMap((s) => s.values)) + 1;
   const y = (v: number) => 154 - ((v - low) / (high - low)) * 132;
@@ -50,11 +51,12 @@ export function ProfileChart({
               Comfort threshold {temperature(threshold)} °{unit}
             </title>
           </line>
-          {series.map((s) => (
+          {series.map((s, index) => (
             <polyline
               key={s.name}
               fill="none"
-              stroke={s.color}
+              stroke={colorblind || highContrast ? SERIES_COLORS[index % SERIES_COLORS.length] : s.color}
+              strokeDasharray={colorblind || highContrast ? [undefined, '7 3', '2 3'][index % 3] : undefined}
               strokeWidth="2"
               points={s.values
                 .map((v, h) => `${36 + (h / 24) * 264},${y(v)}`)
@@ -73,9 +75,9 @@ export function ProfileChart({
         </svg>
       </div>
       <div className="legend-inline">
-        {series.map((s) => (
+        {series.map((s, index) => (
           <span key={s.name}>
-            <i style={{ background: s.color }} />
+            <i style={colorblind || highContrast ? { background: 'none', borderTop: `2px ${index % 3 === 0 ? 'solid' : index % 3 === 1 ? 'dashed' : 'dotted'} ${SERIES_COLORS[index % SERIES_COLORS.length]}` } : { background: s.color }} />
             {s.name}
           </span>
         ))}

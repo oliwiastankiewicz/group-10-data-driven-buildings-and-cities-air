@@ -1,3 +1,4 @@
+import { presentationColors, SERIES_COLORS } from './mapPresentation';
 import type { ConnectivityResponse, InterventionsResponse, ThermalResponse } from '../api/contracts';
 import {
   connectedHours,
@@ -14,6 +15,8 @@ import { hourLabel } from '../state/AppContext';
 import type { AnalysisMode } from './Workspace';
 
 export interface FigureOptions {
+  colorblind?: boolean;
+  highContrast?: boolean;
   thermal?: ThermalResponse;
   connectivity?: ConnectivityResponse;
   planning?: InterventionsResponse;
@@ -32,6 +35,7 @@ export interface FigureOptions {
 export function buildFigure(options: FigureOptions): string {
   const { mode, scenario, hour, threshold, unit, activeInterventions } =
     options;
+  const colors = presentationColors(Boolean(options.highContrast), Boolean(options.colorblind));
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 640 460');
   const add = (
@@ -90,7 +94,7 @@ export function buildFigure(options: FigureOptions): string {
         add('polyline', {
           points: r.path.map(([x, z]) => point(x, z)).join(' '),
           fill: 'none',
-          stroke: r.passable ? '#378b75' : '#c65b4b',
+          stroke: r.passable ? colors.route : colors.barrier,
           'stroke-width': 3,
           'stroke-dasharray': r.passable ? '' : '7 4'
         });
@@ -102,7 +106,7 @@ export function buildFigure(options: FigureOptions): string {
         cx: x,
         cy: y,
         r: 5,
-        fill: n.usable ? '#378b75' : '#c65b4b'
+        fill: n.usable ? colors.route : colors.barrier
       });
       label(n.name, x + 7, y - 7, 9);
     });
@@ -161,7 +165,8 @@ export function buildFigure(options: FigureOptions): string {
           .map((t, h) => `${60 + (h / 24) * 550},${y(t)}`)
           .join(' '),
         fill: 'none',
-        stroke: s.color,
+        stroke: options.colorblind || options.highContrast ? SERIES_COLORS[i % SERIES_COLORS.length] : s.color,
+        'stroke-dasharray': options.colorblind || options.highContrast ? ['', '7 3', '2 3'][i % 3] : '',
         'stroke-width':
           mode === 'interventions' && s.name.toLowerCase() !== comparison
             ? 1
@@ -176,7 +181,7 @@ export function buildFigure(options: FigureOptions): string {
         y: 397,
         width: 8,
         height: 8,
-        fill: s.color
+        fill: options.colorblind || options.highContrast ? SERIES_COLORS[i % SERIES_COLORS.length] : s.color
       });
       label(s.name, 38 + i * 205, 405, 10);
     });

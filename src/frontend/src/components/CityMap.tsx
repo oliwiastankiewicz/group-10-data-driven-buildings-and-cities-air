@@ -1,8 +1,9 @@
-import { HIGH_CONTRAST_COLORS } from './mapPresentation';
+import { presentationColors, temperatureColor } from './mapPresentation';
 import { useState, useEffect, useImperativeHandle, useRef, forwardRef } from 'react';
 import { type MapFeature, pickMapFeature } from './mapPicking';
 import { FeatureReadout } from './FeatureReadout';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   ScenarioMods,
   DerivedState,
@@ -13,8 +14,7 @@ import {
   places,
   routes,
   streetsX,
-  streetsZ,
-  tempColor
+  streetsZ
 } from '../data/cityData';
 import { clamp, useAppState } from '../state/AppContext';
 
@@ -112,10 +112,11 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
 ) {
   const [hover, setHover] = useState<MapFeature | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const { scenario, hour, threshold, layers, highContrast } = useAppState();
+  const { scenario, hour, threshold, layers, highContrast, colorblind } = useAppState();
 
   const stateRef = useRef({
     highContrast,
+    colorblind,
     scenario,
     hour,
     threshold,
@@ -128,6 +129,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
   });
   stateRef.current = {
     highContrast,
+    colorblind,
     scenario,
     hour,
     threshold,
@@ -162,7 +164,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
   useEffect(() => {
     setHover(null);
     refreshFnRef.current();
-  }, [highContrast, analysis, mods.air, mods.node, mods.route, mods.sample, scenario, hour, threshold]);
+  }, [colorblind, highContrast, analysis, mods.air, mods.node, mods.route, mods.sample, scenario, hour, threshold]);
 
   useEffect(() => {
     setHover(null);
@@ -422,6 +424,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         mat: THREE.MeshBasicMaterial;
         outline: THREE.Mesh;
         points: THREE.Vector3[];
+        solid: THREE.BufferGeometry;
+        dashed: THREE.BufferGeometry;
       }> = [];
 
       routes.forEach((rt) => {
@@ -433,6 +437,11 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           0.05
         );
         const geo = new THREE.TubeGeometry(curve, 64, 0.36, 8, false);
+        const parts = Array.from({length: 16}, (_, i) => new THREE.TubeGeometry(
+          new THREE.LineCurve3(curve.getPointAt(i / 16), curve.getPointAt((i + .62) / 16)), 2, .36, 8, false
+        ));
+        const dashed = mergeGeometries(parts);
+        parts.forEach(part => part.dispose());
         const mat = new THREE.MeshBasicMaterial({
           color: PALETTE.route,
           depthTest: false,
@@ -456,6 +465,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           mesh,
           mat,
           outline,
+          solid: geo,
+          dashed,
           points: curve.getPoints(64)
         });
       });
@@ -563,7 +574,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
 
       const refreshScene = () => {
         const s = stateRef.current;
-        const colors = s.highContrast ? HIGH_CONTRAST_COLORS : PALETTE;
+        const colors = presentationColors(s.highContrast, s.colorblind);
         const d = s.analysis ?? derive(s.scenario, s.hour, s.threshold, s.mods);
         const og = ovCanvas.getContext('2d');
 
@@ -583,7 +594,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
               if (area) off = area.type === 'park' ? -5.0 : 0.7;
               else if (onStreet(wx, wz)) off = 1.6;
               else off = 0.3;
-              og.fillStyle = tempColor(d.air + off + n * 0.9 + (s.mods.sample ?? 0));
+              og.fillStyle = temperatureColor(d.air + off + n * 0.9 + (s.mods.sample ?? 0), s.colorblind);
               og.fillRect(x, y, 2, 2);
             }
           }
@@ -595,7 +606,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
           if (!m) return;
           // Transparent objects sort after the thermal overlay, while remaining fully opaque.
           [m.halo, m.ring, m.dot, m.outline].forEach(mesh => {
-            (mesh.material as THREE.MeshBasicMaterial).transparent = s.highContrast;
+            (mesh.material as THREE.MeshBasicMaterial).transparent = s.highContrast || s.colorblind;
           });
           const col = n.usable ? colors.route : colors.barrier;
           (m.ring.material as THREE.MeshBasicMaterial).color.set(col);
@@ -607,8 +618,9 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         d.routes.forEach((r) => {
           const rm = routeMeshes.find((x) => x.id === r.id);
           if (!rm) return;
-          rm.mat.transparent = s.highContrast;
-          (rm.outline.material as THREE.MeshBasicMaterial).transparent = s.highContrast;
+          rm.mesh.geometry = s.colorblind && !r.passable ? rm.dashed : rm.solid;
+          rm.mat.transparent = s.highContrast || s.colorblind;
+          (rm.outline.material as THREE.MeshBasicMaterial).transparent = s.highContrast || s.colorblind;
           const passable = r.passable;
           rm.mat.color.set(passable ? colors.route : colors.barrier);
           rm.mesh.visible = passable
@@ -811,6 +823,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerup', onPointerUp);
         canvas.removeEventListener('wheel', onWheel);
+        routeMeshes.forEach(route => route.dashed.dispose());
         renderer.dispose();
         container.innerHTML = '';
       };
@@ -870,7 +883,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
         );
 
         const st = stateRef.current;
-        const colors = st.highContrast ? HIGH_CONTRAST_COLORS : PALETTE;
+        const colors = presentationColors(st.highContrast, st.colorblind);
         const d = st.analysis ?? derive(st.scenario, st.hour, st.threshold, st.mods);
 
         if (st.layers.thermal) {
@@ -890,7 +903,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
                   ? 1.6
                   : 0.3;
               g.globalAlpha = 0.5;
-              g.fillStyle = tempColor(d.air + off + n * 0.8 + (st.mods.sample ?? 0));
+              g.fillStyle = temperatureColor(d.air + off + n * 0.8 + (st.mods.sample ?? 0), st.colorblind);
               g.fillRect(
                 X(WORLD.x0 + (c / cols) * 124),
                 Y(WORLD.z0 + (r / rows) * 102),
@@ -962,9 +975,11 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
               g.lineWidth = 7;
               g.stroke();
             }
+            g.setLineDash(st.colorblind && !route.passable ? [10, 6] : []);
             g.strokeStyle = route.passable ? colors.route : colors.barrier;
-            g.lineWidth = route === selected || route.passable ? 3.4 : 1.6;
+            g.lineWidth = route === selected || route.passable || st.colorblind ? 3.4 : 1.6;
             g.stroke();
+            g.setLineDash([]);
           };
           visibleRoutes.filter((route) => route !== selected).forEach(drawRoute);
           if (selected) drawRoute(selected);

@@ -19,6 +19,8 @@ export function WorkspaceUtilities({
   reset: () => void;
 }) {
   const {
+    colorblind,
+    setColorblind,
     highContrast,
     setHighContrast,
     layers,
@@ -151,6 +153,7 @@ export function WorkspaceUtilities({
                 onChange={(e) => setThreshold(Number(e.target.value))}
               />
               <label className="check-label"><input type="checkbox" checked={highContrast} onChange={(e) => setHighContrast(e.target.checked)} />High contrast</label>
+              <label className="check-label"><input type="checkbox" checked={colorblind} onChange={(e) => setColorblind(e.target.checked)} />Colorblind-friendly palette</label>
               <button className="reset-settings" onClick={reset}>
                 Reset all settings
               </button>

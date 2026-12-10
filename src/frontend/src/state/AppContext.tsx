@@ -18,6 +18,8 @@ export type LayerName =
 export type LayerState = Record<LayerName, boolean>;
 
 interface AppContextValue {
+  colorblind: boolean;
+  setColorblind: (value: boolean) => void;
   highContrast: boolean;
   setHighContrast: (value: boolean) => void;
   scenario: string;
@@ -75,6 +77,14 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [colorblind, setColorblindState] = useState(() => readStorage('oc.colorblind') === 'true');
+  const setColorblind = (value: boolean) => {
+    setColorblindState(value);
+    writeStorage('oc.colorblind', String(value));
+  };
+  useEffect(() => {
+    document.documentElement.dataset.palette = colorblind ? 'colorblind' : 'standard';
+  }, [colorblind]);
   const [highContrast, setHighContrastState] = useState(() => readStorage('oc.highContrast') === 'true');
   const setHighContrast = (value: boolean) => {
     setHighContrastState(value);
@@ -122,6 +132,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setThreshold(defaultThreshold);
     setUnit('C');
     setHighContrast(false);
+    setColorblind(false);
     setActiveInterventions([]);
     setLayers({
       thermal: true,
@@ -171,6 +182,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider
       value={{
+        colorblind,
+        setColorblind,
         highContrast,
         setHighContrast,
         unit,
