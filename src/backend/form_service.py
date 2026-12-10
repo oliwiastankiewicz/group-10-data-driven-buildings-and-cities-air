@@ -57,8 +57,6 @@ def run_form_request(data: dict) -> dict:
                 "Location",
             )
 
-            date = data.get("date", "today")
-
             # TODO: Connect your comfortable_hours function.
             # Example:
             # result = comfortable_hours((lon, lat), date=date)
@@ -131,11 +129,6 @@ def run_form_request(data: dict) -> dict:
         # --------------------------------------------------
         elif task == "interventions":
             area = data.get("area")
-            objective = data.get(
-                "objective",
-                "improve connectivity",
-            )
-
             if not area:
                 raise ValueError("Please provide an area.")
 

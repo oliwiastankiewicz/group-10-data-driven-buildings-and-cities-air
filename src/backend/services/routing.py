@@ -2,6 +2,7 @@ from pathlib import Path
 from datetime import datetime
 import math
 import re
+import time
 
 import numpy as np
 import pandas as pd
@@ -608,9 +609,6 @@ def find_balanced_route(
 # ==================================================
 # 12. MAIN FUNCTION: FIND DESTINATION ROUTES
 # ==================================================
-
-import time
-import networkx as nx
 
 
 def find_destination_routes(
