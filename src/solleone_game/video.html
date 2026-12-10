@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo video plan</title>
+<meta name="claude:search" content="A 90-second demo video plan for a pixel-art heat-memory game on a real Torino heat map: a timeline, a ten-shot storyboard with frames drawn from the game, a voice-over script with a copy button, and recording and editing checklists. Storyboard and shot list for a hackathon demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a director's storyboard: tight, practical, timed to the second.
+   IDEA: a film strip; every shot is a frame drawn from the game itself.
+   PICTURE: the timeline strip and ten storyboard frames rendered from the real map and sprites.
+   COLOUR and TYPE: Po cobalt, paper frames, acts coded blue / red / cyan / yellow; Pixelify Sans + Rubik.
+   LAYOUT: header with logline and specs, timeline, storyboard grid, script, checklists. */
+:root{color-scheme:light dark;--bg:light-dark(#1f5fbf,#0d2a5c);--bg2:light-dark(#174e9f,#0a2149);--ink:#fff;--paper:light-dark(#fff6df,#f3e6c4);--dark:#2a1b18;--sun:#ffd23f;--a1:#7fb8ff;--a2:#ff6b4a;--a3:#36e0ff;--a4:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between;padding:18px max(2.5vw,14px) 6px;max-width:1300px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);text-shadow:4px 4px 0 var(--dark)}
+h1 em{font-style:normal;color:var(--sun)}
+.sub{margin:6px 0 0;max-width:64ch;opacity:.92}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{font:600 15px Rubik;color:var(--ink);text-decoration:none;padding:10px 14px;border:3px solid var(--dark);background:var(--bg2);box-shadow:3px 3px 0 var(--dark)}
+nav a[aria-current]{background:var(--sun);color:var(--dark)}
+nav a:focus-visible,button:focus-visible{outline:3px solid #36e0ff;outline-offset:2px}
+main{max-width:1300px;margin:0 auto;padding:10px max(2.5vw,14px) 40px}
+section{margin-top:32px}
+section>h2{font-size:clamp(28px,3.2vw,38px);margin-bottom:10px;text-shadow:3px 3px 0 var(--dark)}
+.specs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.specs span{background:var(--dark);color:var(--sun);font:700 15px "Pixelify Sans";padding:6px 10px;white-space:nowrap}
+.tl{display:flex;border:4px solid var(--dark);box-shadow:6px 6px 0 var(--dark);background:var(--dark);gap:3px}
+.tl a{display:block;color:var(--dark);text-decoration:none;padding:8px 4px;text-align:center;font:700 14px "Pixelify Sans";overflow:hidden;white-space:nowrap}
+.tl small{display:block;font:600 11px Rubik;opacity:.8}
+.acts{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:14px}
+.acts i{display:inline-block;width:14px;height:14px;border:2px solid var(--dark);vertical-align:-2px;margin-right:6px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.shot{background:var(--paper);color:var(--dark);border:4px solid var(--dark);box-shadow:6px 6px 0 var(--dark);scroll-margin-top:20px}
+.shot canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;image-rendering:pixelated;border-bottom:4px solid var(--dark)}
+.shot .tx{padding:12px 14px 14px}
+.hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hd h3{font-size:22px}
+.tc{font:700 14px "Pixelify Sans";padding:2px 8px;border:2px solid var(--dark);white-space:nowrap}
+.shot dl{margin:8px 0 0;display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:4px 8px;font-size:14.5px}
+.shot dt{font-weight:600;color:#a3202b}
+.shot dd{margin:0}
+kbd{font:700 13px "Pixelify Sans";background:#fff;color:#2a1b18;border:2px solid var(--dark);padding:0 5px;white-space:nowrap}
+.script{background:var(--paper);color:var(--dark);border:4px solid var(--dark);box-shadow:6px 6px 0 var(--dark);padding:18px 20px;max-width:900px}
+.script p{margin:6px 0;max-width:70ch}
+.script b{font-family:"Pixelify Sans";color:#a3202b;margin-right:6px;white-space:nowrap}
+button{font:700 16px Rubik;min-height:44px;padding:10px 16px;border:3px solid var(--dark);background:var(--sun);color:var(--dark);box-shadow:3px 3px 0 var(--dark);cursor:pointer;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.cols>div{background:var(--bg2);border:3px solid var(--dark);box-shadow:5px 5px 0 var(--dark);padding:14px 18px}
+.cols h3{color:var(--sun);font-size:22px;margin-bottom:6px}
+.cols ul{margin:0;padding-left:18px}.cols li{margin:5px 0}
+pre{background:var(--dark);color:#ffe9a8;padding:10px 12px;overflow-x:auto;font-size:14px;margin:8px 0}
+footer{padding:22px;text-align:center;font:700 20px "Pixelify Sans";background:var(--dark);color:var(--sun)}
+@media(max-width:700px){.tl small{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Demo video <em>plan</em></h1>
+  <p class="sub">Ninety seconds, one idea: a three-second look at real heat data is the difference between a grilled Mario and a cool night of jazz. Everything is captured straight from the game.</p>
+  <div class="specs"><span>90 s</span><span>16:9 · 1920×1080 · 60 fps</span><span>Screen capture + voice-over + swing</span><span>9:16 social cut: 30 s</span></div></div>
+  <nav><a href="index.html">Play</a><a href="cast.html">Cast &amp; world</a><a href="video.html" aria-current="page">Demo video plan</a></nav>
+</header>
+<main>
+  <section><h2>Timeline</h2>
+    <div class="tl" id="tl"></div>
+    <div class="acts"><span><i style="background:var(--a1)"></i>Setup: data, hero, villain, rule</span><span><i style="background:var(--a2)"></i>The shortcut fails</span><span><i style="background:var(--a3)"></i>The smart route wins</span><span><i style="background:var(--a4)"></i>Motto</span></div></section>
+  <section><h2>Storyboard</h2><div class="board" id="board"></div></section>
+  <section><h2>Voice-over script</h2>
+    <button id="copy">Copy script</button>
+    <div class="script" id="script"></div></section>
+  <section><h2>How to shoot it</h2>
+    <div class="cols">
+      <div><h3>Record</h3><ul>
+        <li>Serve the game folder and open it in a full-screen browser at 1920×1080:<pre>cd solleone_game
+python3 -m http.server 8765</pre></li>
+        <li>Zoom the browser until the map fills the screen height; hide the bookmarks bar and the cursor.</li>
+        <li>OBS window capture, 1080p60, high quality. Record each take three times.</li>
+        <li>Shortcuts: <kbd>Space</kbd> start, <kbd>F</kbd> shortcut run, <kbd>P</kbd> smart run, <kbd>R</kbd> retry. “Show heat data” for the data shots.</li>
+        <li>Also record one real manual run, so the demo is not only the autopilot.</li></ul></div>
+      <div><h3>Edit</h3><ul>
+        <li>Slow push-ins on the canvas (100% → 120%) for the data and memorize shots.</li>
+        <li>Play the smart run at 1.5× and the second memorize flash at 0.5×.</li>
+        <li>Freeze-frame and a record scratch the moment Mario is grilled.</li>
+        <li>Captions in Pixelify Sans, sun yellow #ffd23f on a dark bar #2a1b18.</li>
+        <li>Music: a royalty-free swing loop around 120 BPM that you have the rights to; duck it under the voice and cut it dead at the burn.</li></ul></div>
+      <div><h3>Social cut (30 s, 9:16)</h3><ul>
+        <li>Shots 5, 6, 8 (at 2×), 9 and 10, cropped to the map column.</li>
+        <li>Opening caption: “3 seconds to memorize Torino’s heat.”</li>
+        <li>End on the motto card for at least 2 seconds.</li></ul>
+        <h3 style="margin-top:14px">Credits on the end card</h3><ul>
+        <li>UTCI 5 m raster, 8 July 2026, 15:00</li><li>Roads: BDTRE 2026, Regione Piemonte (CC BY 4.0)</li><li>Places: OpenStreetMap contributors</li></ul></div>
+    </div></section>
+</main>
+<footer>Data is important. Memorize it.</footer>
+<script src="sprites.js"></script>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ACT = ['var(--a1)', 'var(--a2)', 'var(--a3)', 'var(--a4)'];
+const SHOTS = [
+  { t: [0, 5], act: 0, title: 'Cold open', screen: 'Black. The date types itself in pixel letters, then the map flashes in.', vo: '(no voice) Cicadas, then a sizzle.', sound: 'Cicadas, sizzle', cap: 'Title card made in the editor', f: 'open' },
+  { t: [5, 13], act: 0, title: 'The data', screen: 'The game with “Show heat data” on: the 5 m UTCI map glows over the city. Slow push-in.', vo: 'This is real data: how 3 in the afternoon feels, every 5 metres of central Torino.', sound: 'Swing loop starts', cap: 'Click “Show heat data”', f: 'data' },
+  { t: [13, 21], act: 0, title: 'Meet Mario', screen: 'Mario’s card from the cast page, then Mario at X on the hill next to Fra’ Cappuccino and his steaming cup.', vo: 'Mario plays sax. His gig at the jazz club starts at half past three. Cappuccino? In July? No, grazie.', sound: 'Sax lick', cap: 'Cast page, then the game title screen', f: 'mario' },
+  { t: [21, 28], act: 0, title: 'Meet il Solleone', screen: 'Il Solleone’s card: the sun-lion with crazy eyes. Caption with the real counts.', vo: 'But the city is full of heat islands, and il Solleone hides in every one of them.', sound: 'Evil laugh, 8-bit', cap: 'Cast page', f: 'sole' },
+  { t: [28, 34], act: 0, title: 'The rule', screen: 'Press Start: suns pop up all over the map, countdown 3, 2, 1, then everything hides.', vo: 'You get three seconds to look. Then the heat disappears.', sound: 'Three beeps, GO', cap: '<kbd>Space</kbd>', f: 'rule' },
+  { t: [34, 47], act: 1, title: 'The shortcut', screen: 'Mario takes the short way over Ponte Vittorio into Piazza Frittata. Il Solleone bursts out; Mario turns to charcoal.', vo: 'Take the shortcut through Piazza Vittorio… and Mario is grilled. It feels like 45.4 degrees there.', sound: 'Music cuts, sizzle, record scratch', cap: '<kbd>F</kbd>', f: 'fail' },
+  { t: [47, 52], act: 1, title: 'Memorize, again', screen: 'Try again. The flash replays at half speed; a circle in the edit marks the cool river corridor.', vo: 'The data was there. This time, remember it.', sound: 'Heartbeat, beeps', cap: '<kbd>R</kbd>, slow-mo in the editor', f: 'again' },
+  { t: [52, 72], act: 2, title: 'The smart route', screen: 'Mario crosses the bridge and follows the Po past the Murazzi, ducks and a Toret, under the trees. The feels-like meter drops.', vo: 'Follow the river. Stay in the shade. Skip the frying pan.', sound: 'Swing back in, 1.5× speed', cap: '<kbd>P</kbd>', f: 'smart' },
+  { t: [72, 80], act: 2, title: 'Cool Jazz Club', screen: 'Mario reaches O. The penguin lets him in, snow falls, three stars and the route stats.', vo: 'Mario makes the gig. Same city, same afternoon: a cooler route.', sound: 'Brass sting', cap: 'End of the <kbd>P</kbd> take', f: 'win' },
+  { t: [80, 90], act: 3, title: 'Motto', screen: 'Heat data back on with Mario’s trail over it, then the end card and credits.', vo: 'Data is important. Memorize it.', sound: 'Final sax note', cap: '“Show the heat data”, then end card', f: 'motto' }
+];
+const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+document.getElementById('tl').innerHTML = SHOTS.map((s, i) => `<a href="#shot-${i + 1}" style="flex:${s.t[1] - s.t[0]};background:${ACT[s.act]}" title="${esc(s.title)}">${i + 1}<small>${fmt(s.t[0])}</small></a>`).join('');
+document.getElementById('board').innerHTML = SHOTS.map((s, i) => `<article class="shot" id="shot-${i + 1}"><canvas width="320" height="180" aria-label="Storyboard frame for ${esc(s.title)}"></canvas><div class="tx">
+  <div class="hd"><h3>${i + 1}. ${esc(s.title)}</h3><span class="tc" style="background:${ACT[s.act]}">${fmt(s.t[0])}–${fmt(s.t[1])}</span></div>
+  <dl><dt>On screen</dt><dd>${esc(s.screen)}</dd><dt>Voice</dt><dd>${esc(s.vo)}</dd><dt>Sound</dt><dd>${esc(s.sound)}</dd><dt>Capture</dt><dd>${s.cap}</dd></dl></div></article>`).join('');
+const scriptText = SHOTS.filter(s => !s.vo.startsWith('(')).map(s => `[${fmt(s.t[0])}] ${s.vo}`);
+document.getElementById('script').innerHTML = scriptText.map(l => { const m = l.match(/^\[(.+?)\] (.*)$/); return `<p><b>${m[1]}</b>${esc(m[2])}</p>`; }).join('');
+document.getElementById('copy').onclick = async e => { try { await navigator.clipboard.writeText(scriptText.join('\n')); e.target.textContent = 'Copied'; } catch (_) { e.target.textContent = 'Copy blocked: select the text'; } setTimeout(() => e.target.textContent = 'Copy script', 2200); };
+
+const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+Promise.all([fetch('data.json').then(r => r.json()), img('base.png'), img('heat.png'), document.fonts.ready]).then(([D, base, heat]) => {
+  const W = D.w, H = D.h, code = Uint8Array.from(atob(D.mask), c => c.charCodeAt(0));
+  const fire = document.createElement('canvas'); fire.width = W * 4; fire.height = H * 4; const fx = fire.getContext('2d');
+  for (let i = 0; i < W * H; i++) if (code[i] >= 128) { fx.fillStyle = ['#ff3b1f', '#ff7a1a', '#ffb21f', '#e8231c'][i % 4]; fx.fillRect((i % W) * 4, ((i / W) | 0) * 4, 4, 4); }
+  const lm = id => D.landmarks.find(l => l.id === id), C = p => [p[1] * 4 + 2, p[0] * 4 + 2];
+  const frames = [...document.querySelectorAll('.shot canvas')];
+  function view(g, cx, cy, ww, o = {}) {
+    const k = 320 / ww, wh = 180 / k, x0 = Math.max(0, Math.min(W * 4 - ww, cx - ww / 2)), y0 = Math.max(0, Math.min(H * 4 - wh, cy - wh / 2));
+    g.imageSmoothingEnabled = false; g.drawImage(base, x0, y0, ww, wh, 0, 0, 320, 180);
+    if (o.heat) { g.globalAlpha = .62; g.drawImage(heat, x0 / 4, y0 / 4, ww / 4, wh / 4, 0, 0, 320, 180); g.globalAlpha = .9; g.drawImage(fire, x0, y0, ww, wh, 0, 0, 320, 180); g.globalAlpha = 1; }
+    if (o.suns) D.suns.forEach(s => { const [x, y] = C(s), n = 16 * 2.5 * k; g.drawImage(SPR.sunFrame(16, s[0], s[2]), (x - x0) * k - n / 2, (y - y0) * k - n / 2, n, n); });
+    const at = p => [(p[0] - x0) * k, (p[1] - y0) * k], sc = Math.max(1, Math.round(2 * k));
+    return { at, sc, k };
+  }
+  const caption = (g, t, y = 160, fg = '#ffd23f') => { g.font = '700 16px "Pixelify Sans"'; const w = g.measureText(t).width + 16; g.fillStyle = '#2a1b18'; g.fillRect(160 - w / 2, y - 12, w, 24); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 160, y + 1); };
+  const big = (g, t, col = '#ffd23f', size = 64) => { g.font = `700 ${size}px "Pixelify Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a1b18'; g.fillText(t, 164, 94); g.fillStyle = col; g.fillText(t, 160, 90); };
+  const S = D.stats, F = {
+    open: g => { g.fillStyle = '#111'; g.fillRect(0, 0, 320, 180); g.font = '700 22px "Pixelify Sans"'; g.fillStyle = '#ffd23f'; g.textAlign = 'center'; g.fillText('Torino · 8 July 2026 · 15:00', 160, 86); g.font = '600 13px Rubik'; g.fillStyle = '#ddd'; g.fillText('feels like up to ' + S.utci_max + ' °C', 160, 112); },
+    data: g => { view(g, 520, 560, 1040, { heat: true }); caption(g, `UTCI ${S.utci_min}–${S.utci_max} °C · every 5 m`); },
+    mario: g => { const v = view(g, ...C(D.start), 220); let [x, y] = v.at(C(D.start)); SPR.draw(g, SPR.MARIO, x - 7 * v.sc, y - 17 * v.sc, v.sc); SPR.draw(g, SPR.MONK, x - 22 * v.sc, y - 15 * v.sc, v.sc); caption(g, 'Cappuccino? In July? No, grazie.', 22, '#fff'); },
+    sole: g => { g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, 320, 180); g.drawImage(SPR.sunFrame(48, 2, 1), 100, 20, 120, 120); caption(g, `${S.islands} heat islands · ${S.suns} crazy suns`); },
+    rule: g => { view(g, 520, 560, 1040, { heat: true, suns: true }); big(g, '3'); caption(g, 'Memorize the suns!', 20); },
+    fail: g => { const hit = [S.fail_hit[1] * 4 + 2, S.fail_hit[0] * 4 + 2], v = view(g, ...hit, 360, { heat: true, suns: true }); const [x, y] = v.at(hit);
+      SPR.draw(g, SPR.MARIO, x - 7 * v.sc, y - 17 * v.sc, v.sc, { pal: SPR.CHAR }); g.drawImage(SPR.sunFrame(40, 3, 1), x - 50, y - 120, 100, 100); caption(g, 'Mario alla griglia! 45.4 °C'); },
+    again: g => { view(g, ...C([175, 160]), 640, { heat: true, suns: true }); g.setLineDash([6, 5]); g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(150, 105, 95, 38, -0.6, 0, 7); g.stroke(); g.setLineDash([]); caption(g, 'The river stays cool', 22, '#36e0ff'); },
+    smart: g => { const l = lm('murazzi'), p = C([l.r, l.c]), v = view(g, ...p, 300); D.ducks.forEach(d => { const [x, y] = v.at(C(d)); SPR.draw(g, SPR.DUCK, x, y, v.sc); });
+      g.setLineDash([5, 5]); g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); D.safePath.forEach((q, i) => { const [x, y] = v.at(C(q)); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
+      const [mx, my] = v.at(C([157, 159])); SPR.draw(g, SPR.MARIO, mx - 7 * v.sc, my - 17 * v.sc, v.sc); caption(g, 'Follow the river, stay in the shade'); },
+    win: g => { const e = C(D.end), v = view(g, ...e, 240); const [x, y] = v.at(e); SPR.club(g, x, y - 8 * v.k, v.sc); SPR.draw(g, SPR.PENGUIN, x + 30 * v.k, y - 30 * v.k, v.sc); SPR.draw(g, SPR.MARIO, x - 7 * v.sc, y - 10 * v.sc, v.sc);
+      g.fillStyle = '#e9f6ff'; for (let i = 0; i < 30; i++) g.fillRect((i * 97) % 320, (i * 53) % 150, 4, 4); caption(g, '★★★ Cool! Mario made the gig.', 160, '#36e0ff'); },
+    motto: g => { g.fillStyle = '#2a1b18'; g.fillRect(0, 0, 320, 180); g.font = '700 26px "Pixelify Sans"'; g.textAlign = 'center'; g.fillStyle = '#ffd23f'; g.fillText('Data is important.', 160, 78); g.fillText('Memorize it.', 160, 110); g.drawImage(SPR.sunFrame(16, 1, 0), 270, 130, 36, 36); }
+  };
+  SHOTS.forEach((s, i) => { const g = frames[i].getContext('2d'); try { F[s.f](g); } catch (e) {} });
+}).catch(() => {});
+}
+</script>
+</body>
+</html>

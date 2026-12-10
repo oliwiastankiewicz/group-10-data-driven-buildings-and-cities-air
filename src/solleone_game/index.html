@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mario vs il Solleone</title>
+<meta name="claude:search" content="A pixel-art memory game on a real 5 m heat map of central Torino. The heat islands and their burning suns show for three seconds, then hide; the player walks a blocky hero from the hill to a jazz club without stepping into one. Top-down arcade maze in the spirit of a block-building game, with funny Torino landmarks.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud summer arcade, Torinese jokes, but every number is real data.
+   IDEA: an arcade cabinet set in the cool Po-blue: hot city inside, cool frame outside.
+   PICTURE: the 5 m Torino block map itself, the heat flash, the suns, Mario.
+   COLOUR and TYPE: Po cobalt field, sun yellow buttons, terracotta roofs; Pixelify Sans + Rubik.
+   LAYOUT: cabinet header, map large on the left, mission/HUD/controls column, data notes below. */
+:root{color-scheme:light dark;--bg:light-dark(#1f5fbf,#0d2a5c);--bg2:light-dark(#174e9f,#0a2149);--ink:#fff;--paper:#fff6df;--pink:#2a1b18;--sun:#ffd23f;--terra:#d2643c;--line:#2a1b18}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.px{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;line-height:1.05;margin:0}
+a{color:var(--sun)}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between;padding:18px max(2.5vw,14px) 6px}
+h1{font-size:clamp(32px,4.4vw,50px);text-wrap:balance;text-shadow:4px 4px 0 var(--line)}
+h1 em{font-style:normal;color:var(--sun)}
+.sub{margin:6px 0 0;opacity:.92;max-width:60ch}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{font:600 15px Rubik;color:var(--ink);text-decoration:none;padding:10px 14px;border:3px solid var(--line);background:var(--bg2);box-shadow:3px 3px 0 var(--line)}
+nav a[aria-current]{background:var(--sun);color:var(--line)}
+.wrap{display:grid;grid-template-columns:minmax(0,auto) 340px;gap:22px;justify-content:center;align-items:start;padding:14px max(2.5vw,12px) 28px}
+.stage{position:relative;width:min(100%,calc((100vh - 40px) * 1040 / 1120));border:5px solid var(--line);box-shadow:8px 8px 0 var(--line);background:#efe6d2}
+.stage canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#ov{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;padding:16px}
+.card{pointer-events:auto;background:var(--paper);color:var(--pink);border:4px solid var(--line);box-shadow:6px 6px 0 var(--line);padding:20px 22px;max-width:430px;width:100%}
+.card h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:8px}
+.card p{margin:8px 0}
+.card.bl{align-self:end;justify-self:start}.card.br{align-self:end;justify-self:end}
+.big{font:700 clamp(90px,16vw,180px)/1 "Pixelify Sans";color:var(--sun);text-shadow:6px 6px 0 var(--line),-3px -3px 0 var(--line);align-self:start;margin-top:4%}
+.banner{position:absolute;top:12px;left:50%;translate:-50% 0;background:var(--line);color:var(--sun);font:700 clamp(15px,2.2vw,22px) "Pixelify Sans";padding:8px 14px;white-space:nowrap}
+.toast{font:700 clamp(54px,9vw,110px) "Pixelify Sans";color:#36e0ff;text-shadow:5px 5px 0 var(--line);animation:pop .7s ease-out forwards}
+@keyframes pop{from{transform:scale(.4);opacity:1}to{transform:scale(1.3);opacity:0}}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:700 16px Rubik;min-height:44px;padding:10px 16px;border:3px solid var(--line);background:var(--sun);color:var(--line);box-shadow:3px 3px 0 var(--line);cursor:pointer}
+button.alt{background:#fff;}
+button:active{translate:2px 2px;box-shadow:1px 1px 0 var(--line)}
+button:focus-visible,nav a:focus-visible{outline:3px solid #36e0ff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.panel{display:grid;gap:14px}
+.box{background:var(--bg2);border:3px solid var(--line);box-shadow:5px 5px 0 var(--line);padding:14px 16px}
+.box h3{font-size:20px;margin-bottom:8px;color:var(--sun)}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.hud b{display:block;font:700 26px "Pixelify Sans";white-space:nowrap}
+.hud span{font-size:13px;opacity:.85}
+.meter{height:14px;border:3px solid var(--line);background:#fff;margin-top:10px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3c8bd0,#ffe178,#f08a3c,#d3302a);transition:width .2s}
+#cat{font-size:13px;margin-top:4px;opacity:.9}
+.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center}
+.pad button{padding:0;font-size:22px;min-height:52px}
+.pad [data-k=up]{grid-column:2}.pad [data-k=left]{grid-column:1;grid-row:2}.pad [data-k=down]{grid-column:2;grid-row:2}.pad [data-k=right]{grid-column:3;grid-row:2}
+.keys{font-size:14px;opacity:.9;margin:8px 0 0;text-align:center}
+.legend{display:grid;gap:8px;font-size:14px}
+.legend div{display:flex;gap:10px;align-items:center}
+.ramp{height:14px;flex:1;border:2px solid var(--line);background:linear-gradient(90deg,#2846aa,#3c96d2,#96d2c8,#fae178,#f8a03c,#e64628,#b41432,#6e003c)}
+.legend canvas{width:32px;height:32px;image-rendering:pixelated;flex:none}
+.swatch{width:32px;height:32px;flex:none;display:grid;place-items:center;font:700 22px "Pixelify Sans";border:2px solid var(--line);background:#fff6df}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);background:var(--bg2);border-top:5px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;max-width:1240px;margin:16px auto 0}
+.facts div{border-left:5px solid var(--sun);padding-left:12px}
+.facts b{display:block;font:700 30px "Pixelify Sans";color:var(--sun)}
+.band h2{font-size:clamp(28px,3.4vw,40px);max-width:1240px;margin:0 auto}
+footer{padding:22px;text-align:center;font:700 20px "Pixelify Sans";background:var(--line);color:var(--sun)}
+.stars{font:700 30px "Pixelify Sans";color:#e2483a;letter-spacing:4px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{width:100%}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Mario vs. <em>il Solleone</em></h1>
+  <p class="sub">A heat-memory game on Torino's real 5 m “feels-like” map, 8 July 2026 at 15:00. See the heat for 3 seconds. Then walk from memory.</p></div>
+  <nav><a href="index.html" aria-current="page">Play</a><a href="cast.html">Cast &amp; world</a><a href="video.html">Demo video plan</a></nav>
+</header>
+<main class="wrap">
+  <div class="stage"><canvas id="cv" width="1040" height="1120" aria-label="Game map of central Torino"></canvas><div id="ov"></div></div>
+  <aside class="panel">
+    <div class="box"><h3>Mission</h3>
+      <p style="margin:0">Mario is on the hill at <b>X</b> (Monte dei Cappuccini) and has a gig at <b>O</b>, the jazz club in Piazzale Valdo Fusi. Every burning sun marks a heat island. Touch one and Mario is grilled.</p></div>
+    <div class="box"><h3>Mario feels</h3>
+      <div class="hud"><div><b id="tFeel">--</b><span>°C UTCI</span></div><div><b id="tTime">0.0</b><span>seconds</span></div><div><b id="tDist">0</b><span>metres</span></div></div>
+      <div class="meter"><i id="feelBar"></i></div><div id="cat">Press Start to begin</div></div>
+    <div class="box"><h3>Controls</h3>
+      <div class="pad"><button data-k="up" aria-label="Up">▲</button><button data-k="left" aria-label="Left">◀</button><button data-k="down" aria-label="Down">▼</button><button data-k="right" aria-label="Right">▶</button></div>
+      <p class="keys">Arrows or WASD to walk · Space to start · R to retry</p>
+      <div class="btns"><button id="bStart">Start</button><button id="bData" class="alt">Show heat data</button><button id="bMute" class="alt" aria-pressed="false">Sound on</button></div></div>
+    <div class="box legend"><h3>Legend</h3>
+      <div><span style="white-space:nowrap">36 °C</span><span class="ramp"></span><span style="white-space:nowrap">46.6 °C</span></div>
+      <div><canvas id="lgSun" width="16" height="16"></canvas><span>Heat island: feels like <span id="lgThr">44.6</span> °C or more</span></div>
+      <div><span class="swatch" style="color:#e2483a">X</span><span>Start on the hill</span></div>
+      <div><span class="swatch" style="color:#1f5fbf">O</span><span>Cool Jazz Club, the goal</span></div></div>
+  </aside>
+</main>
+<section class="band">
+  <h2>Every sun comes from the data</h2>
+  <div class="facts" id="facts"></div>
+</section>
+<footer>Data is important. Memorize it.</footer>
+<script src="sprites.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s), cv = $('#cv'), g = cv.getContext('2d'), ov = $('#ov');
+const S = 4, SPEED = 12, AUTO = 14, MEMO = 3000;
+const NAMES = { cappuccini: 'Monte dei Cappuccino', granmadre: 'La Gran Gelato', vittorio: 'Piazza Frittata', mole: 'Mole-ometro',
+  murazzi: 'Murazzi', umberto: 'Ponte Umberto I', ponte_ve: 'Ponte Vittorio', jazz: 'Cool Jazz Club', po: 'Po' };
+const REAL = { cappuccini: 'Monte dei Cappuccini', granmadre: 'the Gran Madre', vittorio: 'Piazza Vittorio', mole: 'the Mole',
+  murazzi: 'the Murazzi', umberto: 'Ponte Umberto I', ponte_ve: 'Ponte Vittorio Emanuele I', jazz: 'Piazzale Valdo Fusi', po: 'the Po' };
+let D, code, W, H, base, heat, fire = [], LM = {};
+const st = { mode: 'loading', keys: {}, heatA: 0, sunA: 0, dataView: false, fx: [], said: {} };
+window.__game = { st, get D() { return D; } };
+let ac = null, muted = false;
+
+function tone(f, d, type = 'square', v = 0.05, when = 0) {
+  if (muted) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime + when, o = ac.createOscillator(), gn = ac.createGain();
+    o.type = type; o.frequency.value = f; gn.gain.setValueAtTime(v, t); gn.gain.exponentialRampToValueAtTime(1e-4, t + d);
+    o.connect(gn).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {}
+}
+function sizzle() {
+  if (muted) return;
+  try { ac = ac || new AudioContext(); const n = ac.sampleRate * 0.9, b = ac.createBuffer(1, n, ac.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n) * 0.35;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; s.buffer = b; s.connect(f).connect(ac.destination); s.start(); } catch (e) {}
+  [392, 330, 262, 196].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.05, 0.12 * i));
+}
+const jingle = () => [262, 330, 392, 494, 587, 523].forEach((f, i) => tone(f, 0.22, 'triangle', 0.07, 0.11 * i));
+
+const cell = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : code[(y | 0) * W + (x | 0)];
+const utci = (x, y) => { const c = cell(x, y); return c >= 2 ? 35.5 + ((c & 127) - 2) * 0.09 : null; };
+const free = (x, y) => [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]].every(([a, b]) => cell(x + a, y + b) >= 2);
+const cat = u => u >= 46 ? 'Extreme heat stress' : u >= 38 ? 'Very strong heat stress' : u >= 32 ? 'Strong heat stress' : 'Moderate heat stress';
+const near = (x, y) => Object.entries(LM).map(([k, l]) => [k, Math.hypot(l.c + .5 - x, l.r + .5 - y)]).sort((a, b) => a[1] - b[1])[0][0];
+
+async function load() {
+  ov.innerHTML = '<div class="card"><h2>Loading Torino…</h2><p id="prog">Fetching the 5 m heat raster</p></div>';
+  const img = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  try { [D, base, heat] = await Promise.all([fetch('data.json').then(r => r.json()), img('base.png'), img('heat.png')]); }
+  catch (e) { ov.innerHTML = '<div class="card"><h2>Map did not load</h2><p>Serve this folder over http (for example <code>python3 -m http.server</code>) and reload.</p></div>'; return; }
+  W = D.w; H = D.h; code = Uint8Array.from(atob(D.mask), c => c.charCodeAt(0));
+  D.landmarks.forEach(l => LM[l.id] = l);
+  for (let f = 0; f < 3; f++) {
+    const c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d');
+    const cols = ['#ff3b1f', '#ff7a1a', '#ffb21f', '#e8231c', '#ffd23f'];
+    const isl = i => i >= 0 && i < W * H && code[i] >= 128;
+    for (let i = 0; i < W * H; i++) if (isl(i)) { x.fillStyle = cols[((i * 2654435761 + f * 977) >>> 0) % 5]; x.fillRect((i % W) * S, ((i / W) | 0) * S, S, S); }
+    x.fillStyle = '#2a1b18';
+    for (let i = 0; i < W * H; i++) if (isl(i)) {
+      const px = (i % W) * S, py = ((i / W) | 0) * S;
+      if (!isl(i - W)) x.fillRect(px, py, S, 2); if (!isl(i + W)) x.fillRect(px, py + S - 2, S, 2);
+      if (i % W === 0 || !isl(i - 1)) x.fillRect(px, py, 2, S); if (i % W === W - 1 || !isl(i + 1)) x.fillRect(px + S - 2, py, 2, S);
+    }
+    fire.push(c);
+  }
+  $('#lgThr').textContent = D.thr;
+  const lg = $('#lgSun').getContext('2d'); lg.drawImage(SPR.sunFrame(16, 1, 0), 0, 0);
+  const s = D.stats;
+  $('#facts').innerHTML = [
+    [s.utci_min + '–' + s.utci_max + ' °C', 'UTCI “feels-like” range on walkable ground at 15:00. Buildings are blank; the Po and its banks are the coolest.'],
+    [s.islands + ' islands', `Streets where the ${D.smooth_m} m average is at least ${D.thr} °C, in clusters of 1,000 m² or more. ${Math.round(s.island_share * 100)}% of walkable ground.`],
+    [s.suns + ' suns', 'About one burning sun per 2,000 m² of heat island, spread inside each island so big islands get more suns.'],
+    [s.safe_len_m.toLocaleString() + ' m', `The coolest safe route found on this map. The straight shortcut is ${s.fail_len_m.toLocaleString()} m and runs into Piazza Vittorio's heat.`]
+  ].map(([b, t]) => `<div><b>${b}</b>${t}</div>`).join('');
+  await document.fonts.ready;
+  title();
+  requestAnimationFrame(loop);
+}
+
+function title() {
+  st.mode = 'title'; place(D.start); st.trail = []; st.dataView = false; syncData();
+  ov.innerHTML = `<div class="card"><h2>Ready, Mario?</h2><p>The heat map flashes for <b>3 seconds</b>. Remember where the suns burn, then walk Mario from <b>X</b> to <b>O</b> without touching one.</p>
+    <div class="btns"><button id="go">Start: memorize!</button><button class="alt" id="w1">Watch the smart route</button><button class="alt" id="w2">Watch the shortcut</button></div></div>`;
+  $('#go').onclick = () => run(null); $('#w1').onclick = () => run('safe'); $('#w2').onclick = () => run('fail');
+}
+function place(p) { st.x = p[1] + .5; st.y = p[0] + .5; st.face = 1; st.moving = false; }
+function run(auto) {
+  place(D.start); Object.assign(st, { mode: 'memorize', t0: performance.now(), auto, ai: 1, trail: [[st.x, st.y]], dist: 0, sumU: 0, nU: 0, maxU: 0, fx: [], bubble: null, said: {}, dataView: false, boss: 0 });
+  syncData(); tone(523, 0.12); $('#bStart').textContent = 'Restart';
+}
+function syncData() { $('#bData').textContent = st.dataView ? 'Hide heat data' : 'Show heat data'; $('#bData').disabled = st.mode === 'memorize' || st.mode === 'play'; }
+function say(key, text, cd = 9000) {
+  const now = performance.now(); if (st.said[key] && now - st.said[key] < cd) return;
+  st.said[key] = now; st.bubble = { text, until: now + 2600 };
+}
+
+let last = performance.now(), hudT = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt, now); render(now);
+  if (now - hudT > 90) { hud(now); hudT = now; }
+  requestAnimationFrame(loop);
+}
+function update(dt, now) {
+  const showAll = st.mode === 'memorize' || st.mode === 'burned' || st.mode === 'win' || st.dataView;
+  st.heatA += ((showAll ? 1 : 0) - st.heatA) * Math.min(1, dt * 9); st.sunA = st.heatA;
+  if (st.mode === 'memorize') {
+    const left = MEMO - (now - st.t0), n = Math.ceil(left / 1000);
+    if (st.cd !== n && left > 0) { st.cd = n; tone(n === 1 ? 880 : 660, 0.1); ov.innerHTML = `<div class="banner">Memorize the suns!</div><div class="big">${n}</div>`; }
+    if (left <= 0) { st.mode = 'play'; st.cd = 0; st.start = now; syncData(); tone(1046, 0.15); ov.innerHTML = '<div class="toast">GO!</div>'; say('go', 'Andiamo! The gig starts at 15:30!'); }
+    return;
+  }
+  if (st.mode !== 'play') { st.fx.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }); st.fx = st.fx.filter(p => p.life > 0); return; }
+  let vx = 0, vy = 0;
+  if (st.auto) {
+    const path = st.auto === 'safe' ? D.safePath : D.failPath, tgt = path[Math.min(st.ai, path.length - 1)];
+    const tx = tgt[1] + .5, ty = tgt[0] + .5, d = Math.hypot(tx - st.x, ty - st.y);
+    if (d < 0.25) st.ai++; else { vx = (tx - st.x) / d; vy = (ty - st.y) / d; }
+  } else {
+    const k = st.keys; vx = (k.right ? 1 : 0) - (k.left ? 1 : 0); vy = (k.down ? 1 : 0) - (k.up ? 1 : 0);
+    const m = Math.hypot(vx, vy); if (m) { vx /= m; vy /= m; }
+  }
+  st.moving = !!(vx || vy); if (vx) st.face = vx > 0 ? 1 : -1;
+  let step = (st.auto ? AUTO : SPEED) * dt;
+  while (step > 0 && st.mode === 'play') {
+    const s = Math.min(0.35, step); step -= s;
+    const nx = st.x + vx * s, ny = st.y + vy * s, ox = st.x, oy = st.y;
+    if (free(nx, ny)) { st.x = nx; st.y = ny; } else if (free(nx, st.y)) st.x = nx; else if (free(st.x, ny)) st.y = ny;
+    const moved = Math.hypot(st.x - ox, st.y - oy); st.dist += moved;
+    const u = utci(st.x, st.y); if (u && moved) { st.sumU += u * moved; st.nU += moved; st.maxU = Math.max(st.maxU, u); }
+    const lt = st.trail[st.trail.length - 1]; if (Math.hypot(st.x - lt[0], st.y - lt[1]) > 0.6) st.trail.push([st.x, st.y]);
+    if (cell(st.x, st.y) >= 128) return burn(now);
+    if (Math.hypot(st.x - D.end[1] - .5, st.y - D.end[0] - .5) < 1.6) return win(now);
+  }
+  const u = utci(st.x, st.y) || 40, where = near(st.x, st.y);
+  if (u >= 44.2) say('hot', Math.random() < .5 ? 'Mamma mia, che caldo!' : 'My sandals are melting…');
+  else if (u < 40.3) say('cool', 'Ahh… a breeze from the Po!');
+  if (D.toret.some(t => Math.hypot(t[1] + .5 - st.x, t[0] + .5 - st.y) < 4)) say('toret', 'A Toret! Acqua fresca!', 15000);
+  if (where === 'vittorio' && Math.hypot(LM.vittorio.c - st.x, LM.vittorio.r - st.y) < 14) say('pan', 'Smells like frittata in here…', 15000);
+  if (where === 'granmadre' && Math.hypot(LM.granmadre.c - st.x, LM.granmadre.r - st.y) < 12) say('gel', 'A gelato dome! Focus, Mario.', 15000);
+}
+function burn(now) {
+  st.mode = 'burned'; st.end = now; st.boss = now; st.bubble = null; sizzle(); syncData();
+  for (let i = 0; i < 26; i++) st.fx.push({ x: st.x, y: st.y - 4, vx: (Math.random() - .5) * 10, vy: -4 - Math.random() * 10, life: 1 + Math.random() * 1.5, smoke: true });
+  const u = utci(st.x, st.y), place = REAL[near(st.x, st.y)];
+  setTimeout(() => {
+    if (st.mode !== 'burned') return;
+    ov.innerHTML = `<div class="card bl"><h2>Mario alla griglia!</h2><p>He walked into a heat island near <b>${place}</b>, where it feels like <b>${u.toFixed(1)} °C</b>: ${cat(u).toLowerCase()}.</p>
+      <p>The map showed this sun for 3 seconds. Data is important: memorize it.</p>
+      <div class="btns"><button id="again">Try again</button><button class="alt" id="w1">Watch the smart route</button></div></div>`;
+    $('#again').onclick = () => run(null); $('#w1').onclick = () => run('safe');
+  }, 1100);
+}
+function win(now) {
+  st.mode = 'win'; st.end = now; st.bubble = { text: 'Che figata! It is freezing in here!', until: now + 4000 }; jingle(); syncData();
+  for (let i = 0; i < 60; i++) st.fx.push({ x: st.x + (Math.random() - .5) * 40, y: st.y - 30 - Math.random() * 20, vx: (Math.random() - .5) * 3, vy: 6 + Math.random() * 8, life: 3 + Math.random() * 2, snow: true });
+  const avg = st.sumU / Math.max(st.nU, 1e-6), stars = avg < 42.3 ? 3 : avg < 43.2 ? 2 : 1;
+  setTimeout(() => {
+    if (st.mode !== 'win') return;
+    ov.innerHTML = `<div class="card br"><h2>Cool! Mario made the gig.</h2><div class="stars" aria-label="${stars} of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+      <p><b>${((st.end - st.start) / 1000).toFixed(1)} s</b> · <b>${Math.round(st.dist * 5).toLocaleString()} m</b> walked · average feels-like <b>${avg.toFixed(1)} °C</b>, hottest step <b>${st.maxU.toFixed(1)} °C</b>.</p>
+      <p>Stars come from your average feels-like: under 42.3 °C earns three. Shady streets and the river beat the short way.</p>
+      <div class="btns"><button id="again">Play again</button><button class="alt" id="dv">Show the heat data</button></div></div>`;
+    $('#again').onclick = () => run(null); $('#dv').onclick = () => { st.dataView = true; ov.innerHTML = ''; syncData(); };
+  }, 900);
+}
+
+function label(text, x, y, fg = '#fff', bg = 'rgba(26,18,16,.82)') {
+  g.font = '700 19px "Pixelify Sans", sans-serif'; const w = g.measureText(text).width + 14;
+  g.fillStyle = bg; g.fillRect(Math.round(x - w / 2), y - 13, Math.round(w), 25); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 1);
+}
+const P = (l, dy = 0) => [l.c * S + 2, l.r * S + 2 + dy];
+function render(now) {
+  g.imageSmoothingEnabled = false; g.drawImage(base, 0, 0);
+  g.font = '700 22px "Pixelify Sans"'; g.fillStyle = 'rgba(120,96,64,.65)'; g.textAlign = 'center';
+  g.fillText('NO DATA, NO CLUE', 905, 120); g.fillText('NO DATA, NO CLUE', 150, 1070);
+  if (st.heatA > 0.01) {
+    g.globalAlpha = st.heatA * 0.62; g.drawImage(heat, 0, 0, W * S, H * S);
+    g.globalAlpha = st.heatA * 0.95; g.drawImage(fire[Math.floor(now / 130) % 3], 0, 0); g.globalAlpha = 1;
+  }
+  const t = now;
+  D.ducks.forEach((d, i) => SPR.draw(g, SPR.DUCK, d[1] * S - 6, d[0] * S - 5 + Math.round(Math.sin(t / 400 + i) * 2), 2, { flip: i % 2 }));
+  D.toret.forEach(p => SPR.draw(g, SPR.TORET, p[1] * S - 10, p[0] * S - 26, 2));
+  let [x, y] = P(LM.mole); SPR.mole(g, x, y + 4, 2, t); label('Mole-ometro', x, y + 20);
+  [x, y] = P(LM.granmadre); SPR.granMadre(g, x, y + 2, 2, t); label('La Gran Gelato', x, y + 18);
+  [x, y] = P(LM.vittorio); SPR.pan(g, x, y, 2, t); label('Piazza Frittata', x, y - 30);
+  [x, y] = P(LM.cappuccini); SPR.church(g, x + 8, y + 8, 2); label('Monte dei Cappuccino', x + 4, y + 26);
+  label('Murazzi', ...P(LM.murazzi)); label('Po', ...P(LM.po), '#d6ecff', 'rgba(16,50,110,.8)');
+  label('Ponte Umberto I', ...P(LM.umberto, 14)); label('Ponte Vittorio', ...P(LM.ponte_ve, -16));
+  const [sx, sy] = [D.start[1] * S + 2, D.start[0] * S + 2], [ex, ey] = [D.end[1] * S + 2, D.end[0] * S + 2];
+  SPR.club(g, ex, ey - 8, 2, t); SPR.draw(g, SPR.PENGUIN, ex + 26, ey - 30, 2); label('Cool Jazz Club', ex, ey - 56, '#36e0ff');
+  SPR.draw(g, SPR.MONK, sx - 50, sy - 30, 2);
+  if (now % 1400 < 700) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(sx - 30, sy - 40 - (now % 700) / 50, 3, 6); }
+  g.lineWidth = 9; g.strokeStyle = '#2a1b18'; g.beginPath(); g.moveTo(sx - 14, sy - 14); g.lineTo(sx + 14, sy + 14); g.moveTo(sx + 14, sy - 14); g.lineTo(sx - 14, sy + 14); g.stroke();
+  g.lineWidth = 5; g.strokeStyle = '#e2483a'; g.stroke();
+  g.lineWidth = 9; g.strokeStyle = '#2a1b18'; g.beginPath(); g.arc(ex, ey, 15, 0, 7); g.stroke(); g.lineWidth = 5; g.strokeStyle = '#36e0ff'; g.stroke();
+  if (st.sunA > 0.01) {
+    g.globalAlpha = Math.min(1, st.sunA * 1.2);
+    D.suns.forEach((s, i) => {
+      const pop = st.mode === 'memorize' ? Math.min(1, Math.max(0, (now - st.t0 - i * 6) / 220)) : 1, N = 16, sc = 2.5 * pop;
+      if (sc <= 0) return; const bob = Math.sin(now / 160 + i) * 2, img = SPR.sunFrame(N, Math.floor(now / 110) + i, s[2]);
+      g.drawImage(img, s[1] * S + 2 - N * sc / 2, s[0] * S + 2 - N * sc / 2 + bob, N * sc, N * sc);
+    });
+    g.globalAlpha = 1;
+  }
+  if (st.trail && st.trail.length > 1 && st.mode !== 'memorize') {
+    g.setLineDash([6, 6]); g.lineWidth = 4; g.strokeStyle = st.mode === 'burned' ? '#2a1b18' : 'rgba(255,255,255,.9)'; g.beginPath();
+    st.trail.forEach(([a, b], i) => i ? g.lineTo(a * S, b * S) : g.moveTo(a * S, b * S)); g.stroke(); g.setLineDash([]);
+  }
+  drawMario(now);
+  st.fx.forEach(p => {
+    if (p.smoke) { g.fillStyle = `rgba(60,60,60,${Math.min(.7, p.life / 2)})`; g.fillRect(p.x * S - 5, p.y * S - 5, 10, 10); }
+    else { g.fillStyle = '#e9f6ff'; g.fillRect(p.x * S - 3, p.y * S - 3, 6, 6); g.fillRect(p.x * S - 1, p.y * S - 6, 2, 12); g.fillRect(p.x * S - 6, p.y * S - 1, 12, 2); }
+  });
+  if (st.mode === 'burned' && now - st.boss < 2200) {
+    const k = Math.min(1, (now - st.boss) / 500), N = 40, sc = 5 * k, img = SPR.sunFrame(N, Math.floor(now / 90), 1);
+    const bx = Math.min(W * S - 110, Math.max(110, st.x * S)), by = Math.max(110, st.y * S - 120);
+    g.globalAlpha = Math.min(1, (2200 - (now - st.boss)) / 400); g.drawImage(img, bx - N * sc / 2, by - N * sc / 2, N * sc, N * sc);
+    label('AH-HA-HA! SOLLEONE WINS!', bx, by + N * sc / 2 + 16, '#ffd23f'); g.globalAlpha = 1;
+  }
+}
+function drawMario(now) {
+  const x = st.x * S, y = st.y * S, walk = st.moving && st.mode === 'play' && Math.floor(now / 140) % 2, burnt = st.mode === 'burned';
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + 2, 13, 5, 0, 0, 7); g.fill();
+  const bob = walk ? -2 : 0;
+  SPR.draw(g, walk ? SPR.MARIO_B : SPR.MARIO, x - 14, y - 34 + bob, 2, { flip: st.face < 0, pal: burnt ? SPR.CHAR : null });
+  const u = utci(st.x, st.y);
+  if (st.mode === 'play' && u >= 44) { g.fillStyle = '#6cc4ff'; const k = (now / 12) % 14; g.fillRect(x + 14, y - 30 + k, 3, 5); g.fillRect(x - 17, y - 24 + ((k + 7) % 14), 3, 5); }
+  if (st.bubble && now < st.bubble.until) {
+    g.font = '700 18px "Pixelify Sans", sans-serif'; const w = g.measureText(st.bubble.text).width + 20, bx = Math.min(W * S - w - 4, Math.max(4, x - w / 2)), by = y - 82;
+    g.fillStyle = '#2a1b18'; g.fillRect(bx - 3, by - 3, w + 6, 36); g.fillStyle = '#fff'; g.fillRect(bx, by, w, 30); g.fillRect(x - 4, by + 30, 8, 8);
+    g.fillStyle = '#2a1b18'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(st.bubble.text, bx + 10, by + 16);
+  }
+}
+function hud(now) {
+  if (!D) return; const u = utci(st.x, st.y);
+  $('#tFeel').textContent = u ? u.toFixed(1) : '--';
+  $('#feelBar').style.width = u ? Math.max(0, Math.min(100, (u - 36) / 10.6 * 100)) + '%' : '0';
+  $('#cat').textContent = st.mode === 'title' ? 'Press Start to begin' : u ? cat(u) : '';
+  const tt = st.mode === 'play' ? now - st.start : (st.mode === 'burned' || st.mode === 'win') ? st.end - st.start : 0;
+  $('#tTime').textContent = (Math.max(0, tt) / 1000).toFixed(1); $('#tDist').textContent = Math.round((st.dist || 0) * 5).toLocaleString();
+}
+
+const KEYMAP = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (KEYMAP[k]) { st.keys[KEYMAP[k]] = true; if (st.mode === 'play' || st.mode === 'memorize') e.preventDefault(); return; }
+  if (e.target.closest && e.target.closest('button,a')) return;
+  if ((k === ' ' || k === 'enter') && st.mode !== 'play' && st.mode !== 'memorize' && st.mode !== 'loading') { e.preventDefault(); run(null); }
+  else if (k === 'r' && st.mode !== 'loading') run(null);
+  else if (k === 'p' && st.mode !== 'loading') run('safe');
+  else if (k === 'f' && st.mode !== 'loading') run('fail');
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.key.toLowerCase()]; if (k) st.keys[k] = false; });
+addEventListener('blur', () => st.keys = {});
+document.querySelectorAll('.pad button').forEach(b => {
+  const k = b.dataset.k, on = e => { e.preventDefault(); st.keys[k] = true; }, off = () => st.keys[k] = false;
+  b.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, off));
+});
+$('#bStart').onclick = () => { if (st.mode !== 'loading') run(null); };
+$('#bData').onclick = () => { st.dataView = !st.dataView; if (st.dataView) ov.innerHTML = ''; else if (st.mode === 'title') title(); syncData(); };
+$('#bMute').onclick = () => { muted = !muted; $('#bMute').textContent = muted ? 'Sound off' : 'Sound on'; $('#bMute').setAttribute('aria-pressed', muted); };
+load();
+}
+</script>
+</body>
+</html>
