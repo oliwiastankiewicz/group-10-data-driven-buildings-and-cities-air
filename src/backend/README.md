@@ -8,9 +8,9 @@ python3 -m venv .venv
 .venv/bin/python -m uvicorn backend.main:app --app-dir src --host 127.0.0.1 --port 8000
 ```
 
-Set `GROQ_API_KEY` in your environment or a local ignored `.env` to enable chat. Optional settings are `GROQ_MODEL` and `SHADEPATH_TIMEZONE` (default `Europe/Amsterdam`). The API starts without a key; chat then returns HTTP 503. `GET /api/health` and `/docs` remain available. No key is required for tests.
+Set `GROQ_API_KEY` in your environment or an ignored `.env` in the repository root or `src/backend/` to enable chat. Environment variables take precedence, followed by the root `.env`. Optional settings are `GROQ_MODEL` and `SHADEPATH_TIMEZONE` (default `Europe/Amsterdam`). The API starts without a key; chat then returns HTTP 503. `GET /api/health`, `GET /api/status`, and `/docs` remain available. No key is required for tests.
 
-`POST /api/chat` accepts `message` (1–4000 nonblank characters), `session_id` (1–128 letters, digits, hyphens or underscores), and `user_role` (`citizen`, `delivery_driver`, or `urban_planner`). It returns `reply`, `session_id`, and `demo_data`. Validation errors return 422 and provider failures return 502. All current tool data is illustrative; route coordinates are placeholder data and are not the Torino workspace geometry.
+`POST /api/chat` accepts `message` (1–4000 nonblank characters), `session_id` (1–128 letters, digits, hyphens or underscores), and `user_role` (`citizen`, `delivery_driver`, or `urban_planner`). It returns `reply`, `session_id`, and `demo_data`. Validation errors return 422 and provider failures return 502. Chat tools use bundled, dated datasets; their results are not live conditions. The analysis views use illustrative data.
 
 This is a local, single-process hackathon application, not an authenticated public service. Use an unguessable session identifier per browser conversation. Histories are held in memory, are lost on restart, and do not work across multiple worker processes. At most 128 sessions are held; restart the local server to clear them. Turns are serialized to keep tool sequences coherent. The external client has a 20-second timeout and one retry. Do not expose the server publicly without authentication and abuse protection.
 
