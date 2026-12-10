@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cast and world</title>
+<meta name="claude:search" content="Character and environment design sheet for a pixel-art heat-memory game set in central Torino: the blocky saxophonist hero, a sun-lion villain with crazy eyes, a monk with a cappuccino, a penguin bouncer, and funny takes on Torino landmarks, each with its real feels-like temperature. Game art bible and character sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a cheerful art bible: jokes on top, real numbers underneath.
+   IDEA: a sticker album of the cast, each sticker standing on its own patch of the real 5 m map.
+   PICTURE: live pixel renders of every character and landmark, drawn from the game's own sprites.
+   COLOUR and TYPE: Po cobalt field, paper stickers, sun yellow and terracotta; Pixelify Sans + Rubik.
+   LAYOUT: header, hero pair (Mario vs Solleone) large, supporting cast grid, landmark grid, art rules. */
+:root{color-scheme:light dark;--bg:light-dark(#1f5fbf,#0d2a5c);--bg2:light-dark(#174e9f,#0a2149);--ink:#fff;--paper:light-dark(#fff6df,#f3e6c4);--dark:#2a1b18;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Rubik,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:end;justify-content:space-between;padding:18px max(2.5vw,14px) 6px;max-width:1300px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);text-shadow:4px 4px 0 var(--dark)}
+h1 em{font-style:normal;color:var(--sun)}
+.sub{margin:6px 0 0;max-width:62ch;opacity:.92}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{font:600 15px Rubik;color:var(--ink);text-decoration:none;padding:10px 14px;border:3px solid var(--dark);background:var(--bg2);box-shadow:3px 3px 0 var(--dark)}
+nav a[aria-current]{background:var(--sun);color:var(--dark)}
+nav a:focus-visible{outline:3px solid #36e0ff;outline-offset:2px}
+main{max-width:1300px;margin:0 auto;padding:10px max(2.5vw,14px) 40px}
+section{margin-top:34px}
+section>h2{font-size:clamp(28px,3.2vw,38px);margin-bottom:6px;text-shadow:3px 3px 0 var(--dark)}
+section>p{margin:0 0 16px;max-width:70ch;opacity:.92}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.st{background:var(--paper);color:var(--dark);border:4px solid var(--dark);box-shadow:6px 6px 0 var(--dark);display:flex;flex-direction:column}
+.st canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-bottom:4px solid var(--dark);background:#cfe7ff}
+.st .tx{padding:14px 16px 16px}
+.st h3{font-size:26px}
+.role{font-size:14px;font-weight:600;color:#a3202b;margin:2px 0 8px}
+.st p{margin:6px 0}
+.st ul{margin:6px 0;padding-left:18px}
+.quote{font-family:"Pixelify Sans";font-size:18px;background:#fff;border:3px solid var(--dark);padding:6px 10px;margin-top:10px;display:inline-block}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips i{width:26px;height:26px;border:2px solid var(--dark);display:block}
+.temp{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:10px;border-top:3px dashed #c9b48a;padding-top:8px}
+.temp b{font:700 30px "Pixelify Sans";white-space:nowrap}
+.temp span{font-size:14px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.rules div{background:var(--bg2);border:3px solid var(--dark);box-shadow:5px 5px 0 var(--dark);padding:14px 16px}
+.rules h3{color:var(--sun);font-size:21px;margin-bottom:6px}
+.rules p{margin:0}
+footer{padding:22px;text-align:center;font:700 20px "Pixelify Sans";background:var(--dark);color:var(--sun)}
+@media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Cast &amp; <em>world</em></h1>
+  <p class="sub">Who is in the game, what they look like, and the real Torino places behind every joke. Each landmark card stands on its own 5 m patch of the map, with the feels-like temperature measured there at 15:00 on 8 July 2026.</p></div>
+  <nav><a href="index.html">Play</a><a href="cast.html" aria-current="page">Cast &amp; world</a><a href="video.html">Demo video plan</a></nav>
+</header>
+<main>
+  <section><h2>Hero and villain</h2>
+    <div class="duo" id="duo"></div></section>
+  <section><h2>Supporting cast</h2><p>Small parts, big jokes. Each one lives at a real spot on the map.</p>
+    <div class="grid" id="cast"></div></section>
+  <section><h2>The world: Torino, but funnier</h2><p>Every landmark keeps its real place; only its costume changes. The number on each card is the average UTCI on walkable ground within about 25 m of it.</p>
+    <div class="grid" id="world"></div></section>
+  <section><h2>Art rules</h2>
+    <div class="rules">
+      <div><h3>One block = 5 m</h3><p>Every map block is one cell of the land-cover raster. Roofs get terracotta, slate or ochre; the hill is shaded from the terrain model; buildings cast shadows from their real height.</p></div>
+      <div><h3>Jokes on real places</h3><p>A landmark may wear a costume (a gelato dome, a frying pan) but never moves. The costume should hint at what the heat data says about the place.</p></div>
+      <div><h3>Numbers stay true</h3><p>Every temperature, island and sun comes from the UTCI raster. Nothing is placed by hand except the Toret fountains and the ducks, which are decoration.</p></div>
+      <div><h3>Look and sound</h3><p>Chunky sprites at 2× scale, a 2 px dark outline, Pixelify Sans for game text. Square-wave beeps, a sizzle for the burn, a jazzy arpeggio for the win.</p></div>
+    </div></section>
+</main>
+<footer>Data is important. Memorize it.</footer>
+<script src="sprites.js"></script>
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const HERO = [
+  { id: 'mario', name: 'Mario', role: 'Hero · Torinese sax player, one block wide', w: 320, h: 200,
+    text: 'He has a jazz gig at 15:30 and a weakness for shortcuts. Charcoal fedora with a tomato-red band, bar sunglasses, tongue out from the heat, a sunflower shirt with teal and pink flowers, khaki shorts, and white socks with sandals: the Torinese summer crime.',
+    list: ['Walks 4 ways, flips left and right, bobs when walking', 'Sweats blue drops above 44 °C', 'Turns to charcoal with smoke when grilled', 'Original design: no cap, no overalls, no moustache'],
+    quote: 'Andiamo! The gig starts at 15:30!', chips: ['#2f3b5c', '#e2483a', '#ffd23f', '#18b3a6', '#ff6f91', '#c9a066', '#f2b230'] },
+  { id: 'sole', name: 'Il Solleone', role: 'Villain · the sun-lion of the dog days', w: 320, h: 200,
+    text: 'In Italian the solleone is the fierce heat of high summer; the word hides a lion (leone). So he is a sun with a lion’s mane of flames, one huge eye and one tiny one looking opposite ways, and his tongue out. He splits into dozens of cubs, one on every heat island.',
+    list: ['Shows for 3 seconds, then hides in the asphalt', 'Pops up full size when Mario steps on a heat island', 'Mane flickers orange, red and amber', 'Never appears on shady or riverside streets'],
+    quote: 'AH-HA-HA! Solleone wins!', chips: ['#ffd93b', '#f5b22e', '#ff8a1f', '#e8331c', '#7a1d0f', '#ff5d8f'] }
+];
+const CAST = [
+  { id: 'monk', name: 'Fra’ Cappuccino', role: 'Start · Monte dei Cappuccini', text: 'A Capuchin friar on the hill named after his order, handing out boiling cappuccino at 15:00 in July. Mario politely declines. (No Italian drinks cappuccino after 11 anyway.)', quote: 'A cappuccino for the road?' },
+  { id: 'penguin', name: 'Bruno il Pinguino', role: 'Goal · bouncer of the Cool Jazz Club', text: 'Sunglasses, red bow tie, orange feet. He guards the only cold room in town, though the square outside his door is one of the hottest spots on the map.', quote: 'Only cool cats tonight.' },
+  { id: 'toret', name: 'Il Toret', role: 'Cameo · green bull fountain', text: 'Torino’s cast-iron drinking fountains with a bull’s head spout. Three stand along cool streets in the game; their spots are decorative, not the real fountain addresses.', quote: 'A Toret! Acqua fresca!' },
+  { id: 'duck', name: 'Le Paperelle del Po', role: 'Background · river ducks', text: 'Rubber ducks in tiny sunglasses, bobbing on the Po. They picked the coolest place on the map and they know it.', quote: 'Quack. (Smugly.)' }
+];
+const WORLD = [
+  { id: 'cappuccini', fun: 'Monte dei Cappuccino', real: 'Monte dei Cappuccini · start X', text: 'The tree-covered hill where Mario starts, with the church of Santa Maria al Monte. Cool, shady, and all downhill from here.' },
+  { id: 'granmadre', fun: 'La Gran Gelato', real: 'Gran Madre di Dio', text: 'The neoclassical dome turns into a strawberry-stracciatella scoop with a cherry on top, dripping slowly onto the columns. The open square in front of it is a heat island.' },
+  { id: 'vittorio', fun: 'Piazza Frittata', real: 'Piazza Vittorio Veneto', text: 'A huge square with almost no shade, drawn as a frying pan with two eggs. Its river-side half is one of the largest heat islands: the shortcut grills Mario here.' },
+  { id: 'mole', fun: 'Mole-ometro', real: 'Mole Antonelliana', text: 'Torino’s spire becomes a giant thermometer. The red mercury creeps up and down, and the dome is the bulb.' },
+  { id: 'murazzi', fun: 'Murazzi & the Po', real: 'Murazzi del Po', text: 'The riverside quays: breeze, ducks and trees. The cool corridor that smart players remember.' },
+  { id: 'ponte_ve', fun: 'The two bridges', real: 'Ponte Vittorio Emanuele I · Ponte Umberto I', text: 'Both are exposed, but neither is a heat island. Choosing a bridge is choosing a route: the north one leads toward the frying pan.' },
+  { id: 'jazz', fun: 'Cool Jazz Club', real: 'Jazz Club Torino, Piazzale Valdo Fusi · goal O', text: 'An igloo with a flickering cyan sign and a penguin at the door. Outside it is baking; a 9 m blast of air conditioning keeps the door itself safe.' },
+  { id: 'nodata', fun: 'No data, no clue', real: 'Outside the study area', text: 'Beyond the edge of the raster the map turns to hatched parchment. Without data, Mario would be guessing too.' }
+];
+let D = null, base = null;
+const scenes = [];
+function card(c, big) {
+  const el = document.createElement('article'); el.className = 'st';
+  const cv = document.createElement('canvas'); cv.width = c.w || 280; cv.height = c.h || 180; cv.setAttribute('aria-label', c.name || c.fun);
+  el.appendChild(cv);
+  const tx = document.createElement('div'); tx.className = 'tx';
+  tx.innerHTML = `<h3>${esc(c.name || c.fun)}</h3><div class="role">${esc(c.role || c.real)}</div><p>${esc(c.text)}</p>` +
+    (c.list ? '<ul>' + c.list.map(l => `<li>${esc(l)}</li>`).join('') + '</ul>' : '') +
+    (c.quote ? `<div class="quote">“${esc(c.quote)}”</div>` : '') +
+    (c.chips ? '<div class="chips">' + c.chips.map(h => `<i style="background:${h}" title="${h}"></i>`).join('') + '</div>' : '') +
+    (c.temp ? `<div class="temp"><b>${c.temp}</b><span>feels-like here at 15:00</span></div>` : '');
+  el.appendChild(tx); scenes.push({ c, g: cv.getContext('2d'), cv }); return el;
+}
+function bg(g, cv, lm, zoom = 2) {
+  if (base && lm) { g.imageSmoothingEnabled = false; const w = cv.width / zoom, h = cv.height / zoom;
+    g.drawImage(base, lm.c * 4 + 2 - w / 2, lm.r * 4 + 2 - h / 2, w, h, 0, 0, cv.width, cv.height); }
+  else { g.fillStyle = '#cfe7ff'; g.fillRect(0, 0, cv.width, cv.height); }
+}
+function draw(t) {
+  for (const s of scenes) {
+    const { c, g, cv } = s, W = cv.width, H = cv.height, lm = D && D.landmarks.find(l => l.id === c.id);
+    g.imageSmoothingEnabled = false;
+    if (c.id === 'mario') { g.fillStyle = '#9fd3ff'; g.fillRect(0, 0, W, H); g.fillStyle = '#7fbf4d'; g.fillRect(0, H - 30, W, 30);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(W / 2 - 4, H - 26, 50, 9, 0, 0, 7); g.fill();
+      SPR.draw(g, SPR.MARIO_SAX, W / 2 - 72, H - 186 + (Math.floor(t / 300) % 2 ? -4 : 0), 9); continue; }
+    if (c.id === 'sole') { g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, W, H); const img = SPR.sunFrame(48, Math.floor(t / 110), 1); g.drawImage(img, W / 2 - 86, H / 2 - 86 + Math.sin(t / 200) * 4, 172, 172); continue; }
+    if (c.id === 'monk' || c.id === 'penguin' || c.id === 'toret' || c.id === 'duck') {
+      const at = c.id === 'monk' ? D?.start : c.id === 'penguin' ? D?.end : c.id === 'toret' ? D?.toret[1] : D?.ducks[0];
+      bg(g, cv, at ? { r: at[0], c: at[1] } : null, 2.5); g.fillStyle = 'rgba(255,246,223,.35)'; g.fillRect(0, 0, W, H);
+      const spr = { monk: SPR.MONK, penguin: SPR.PENGUIN, toret: SPR.TORET, duck: SPR.DUCK }[c.id], sc = c.id === 'duck' ? 14 : 9;
+      const bob = c.id === 'duck' ? Math.round(Math.sin(t / 400) * 4) : 0;
+      SPR.draw(g, spr, W / 2 - spr[0].length * sc / 2, H / 2 - spr.length * sc / 2 + bob, sc);
+      if (c.id === 'monk' && t % 1400 < 900) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(W / 2 + 22, H / 2 - 92 - (t % 900) / 30, 6, 14); }
+      continue; }
+    if (c.id === 'nodata') { g.fillStyle = '#ece4d2'; g.fillRect(0, 0, W, H); g.fillStyle = '#d6ccb8'; for (let i = -H; i < W; i += 14) { g.save(); g.translate(i, 0); g.rotate(Math.PI / 4); g.fillRect(0, 0, 2, H * 2); g.restore(); }
+      g.font = '700 26px "Pixelify Sans"'; g.fillStyle = 'rgba(120,96,64,.8)'; g.textAlign = 'center'; g.fillText('NO DATA, NO CLUE', W / 2, H / 2 + 8); continue; }
+    bg(g, cv, lm, 2);
+    if (c.id === 'cappuccini') SPR.church(g, W / 2, H / 2 + 40, 5);
+    if (c.id === 'granmadre') SPR.granMadre(g, W / 2, H / 2 + 60, 5, t);
+    if (c.id === 'vittorio') SPR.pan(g, W / 2, H / 2, 6, t);
+    if (c.id === 'mole') SPR.mole(g, W / 2, H - 4, 4, t);
+    if (c.id === 'murazzi') { SPR.draw(g, SPR.DUCK, W / 2 + 30, H / 2 + Math.round(Math.sin(t / 400) * 3), 8); }
+    if (c.id === 'jazz') { SPR.club(g, W / 2 - 20, H / 2 + 50, 4, t); SPR.draw(g, SPR.PENGUIN, W / 2 + 48, H / 2 - 30, 5); }
+  }
+  requestAnimationFrame(draw);
+}
+const duo = document.getElementById('duo'), cast = document.getElementById('cast'), world = document.getElementById('world');
+HERO.forEach(c => duo.appendChild(card(c, true)));
+CAST.forEach(c => cast.appendChild(card(Object.assign({ w: 280, h: 180 }, c))));
+Promise.all([fetch('data.json').then(r => r.json()), new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'base.png'; })])
+  .then(([d, b]) => { D = d; base = b; })
+  .catch(() => {})
+  .finally(() => {
+    WORLD.forEach(c => {
+      const l = D && D.landmarks.find(x => x.id === c.id), extra = c.id === 'ponte_ve' && D ? D.landmarks.find(x => x.id === 'umberto') : null;
+      const temp = l && l.utci != null ? (extra ? `${l.utci.toFixed(1)} / ${extra.utci.toFixed(1)} °C` : `${l.utci.toFixed(1)} °C`) : '';
+      world.appendChild(card(Object.assign({ w: 280, h: 180, temp: c.id === 'nodata' ? '' : temp }, c)));
+    });
+    document.fonts.ready.then(() => requestAnimationFrame(draw));
+  });
+}
+</script>
+</body>
+</html>

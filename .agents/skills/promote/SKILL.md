@@ -22,6 +22,6 @@ Read `docs/agents/issue-tracker.md` for the tracker and `docs/agents/domain.md` 
 3. **Write it short**: what is true, why, and a link to the commit or result that shows it (the ticket is retired next). A decision goes into the page's **Decisions** section, with its reason and the options it ruled out. Link related pages with `[[wikilinks]]`.
 4. **Index a new page** in the knowledge base's index with one line. Create the index if it doesn't exist yet.
 5. **Retire** every ticket you went through, as the tracker file describes, and delete the personal notes you used.
-6. **Commit and push** to the main branch; where it is protected, open a pull request.
+6. **Commit and push** to the `dev` branch; where it is protected, open a pull request.
 
 Done when every fact that lasts sits on exactly one page that the index reaches, and every ticket and note you went through is retired.
