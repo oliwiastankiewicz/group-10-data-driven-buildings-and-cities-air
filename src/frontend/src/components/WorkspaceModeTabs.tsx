@@ -19,7 +19,9 @@ export function WorkspaceModeTabs({
       onKeyDown={(e) => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
         e.preventDefault();
-        const index = MODES.findIndex((m) => m[0] === mode);
+        const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const index = tabs.indexOf(e.target as HTMLButtonElement);
+        if (index < 0) return;
         const next =
           e.key === "Home"
             ? 0
@@ -27,7 +29,6 @@ export function WorkspaceModeTabs({
               ? 2
               : (index + (e.key === "ArrowRight" ? 1 : 2)) % 3;
         onSelect(MODES[next][2]);
-        const tabs = e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
         tabs[next].focus();
       }}
     >
