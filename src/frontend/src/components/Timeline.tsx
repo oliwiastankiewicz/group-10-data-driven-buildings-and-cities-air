@@ -3,7 +3,7 @@ import { getScenario, tempColor } from '../data/cityData';
 import { clamp, hourLabel, useAppState } from '../state/AppContext';
 
 interface TimelineProps {
-  airProfile?: number[];
+  airProfile?: number[] | null;
   caption?: string;
   showPlay?: boolean;
 }
@@ -130,7 +130,7 @@ export function Timeline({
             <i
               key={h}
               style={{
-                background: tempColor(
+                background: airProfile === null ? '#dde1dd' : tempColor(
                   airProfile ? (airProfile[h] + airProfile[h + 1]) / 2 : (scn.curve[h] + scn.curve[h + 1]) / 2 + (activeMods.air ?? 0)
                 ),
                 opacity: 0.72

@@ -508,7 +508,7 @@ export function Workspace() {
         </button>
       </div>
       <div className="workspace-timeline">
-        <Timeline caption="Torino time" airProfile={mode === 'thermal' ? thermal.data?.air_profile : undefined} />
+        <Timeline caption="Torino time" airProfile={mode === 'thermal' ? thermal.data?.air_profile ?? null : undefined} />
       </div>
     </main>
   );

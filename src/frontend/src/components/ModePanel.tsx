@@ -105,7 +105,7 @@ export function ModePanel({
     <>
       {mode === 'thermal' && (
         <>
-          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative backend data — no live measurements or calibrated model.</p>
+          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative data — no live measurements or calibrated model.</p>
           <dl className="panel-metrics">
             <Metric
               label="Air temperature"
