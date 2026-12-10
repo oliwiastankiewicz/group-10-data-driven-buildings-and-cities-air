@@ -71,26 +71,53 @@ def test_conversations_continue_without_crossing_sessions_and_roles_can_change()
     assert "delivery driver" in transport.requests[3]["messages"][0]["content"]
 
 
-@pytest.mark.parametrize("name,arguments,field", [
-    ("comfortable_hours", {"location": "City Park", "date": "today"}, "comfortable_periods"),
-    ("find_coolest_path", {"start": "Station", "destination": "Park", "departure_time": "2026-07-08T15:00:00+02:00"}, "recommended_route"),
-    ("suggest_interventions", {"area": "Centro"}, "suggestions"),
-])
-def test_real_tools_return_illustrative_data_to_the_model(name, arguments, field):
-    transport = FakeGroq(FakeMessage(tool_calls=[tool_call(name, arguments)]), FakeMessage("These results are illustrative."))
+def tool_result(name, arguments):
+    transport = FakeGroq(
+        FakeMessage(tool_calls=[tool_call(name, arguments)]),
+        FakeMessage("These results are illustrative."),
+    )
     assert ShadePathChatbot(transport).chat("Help me", "one") == "These results are illustrative."
-    result = json.loads(transport.requests[1]["messages"][-1]["content"])
+    return json.loads(transport.requests[1]["messages"][-1]["content"])
+
+
+def test_legacy_path_tool_returns_illustrative_data_to_the_model():
+    result = tool_result("find_coolest_path", {
+        "start": "Station", "destination": "Park",
+        "departure_time": "2026-07-08T15:00:00+02:00",
+    })
     assert result["success"] is True
     assert result["data"]["demo_data"] is True
-    assert field in result["data"]
-    assert "Clearly communicate when information is demo data" in transport.requests[0]["messages"][0]["content"]
+    assert "recommended_route" in result["data"]
 
 
-@pytest.mark.parametrize("arguments", [{}, {"location": 123}, {"location": "Park", "unexpected": "x"}])
-def test_invalid_tool_arguments_are_reported_to_model(arguments):
-    transport = FakeGroq(FakeMessage(tool_calls=[tool_call("comfortable_hours", arguments)]), FakeMessage("Please clarify."))
-    assert ShadePathChatbot(transport).chat("Help", "one") == "Please clarify."
-    assert json.loads(transport.requests[1]["messages"][-1]["content"])["success"] is False
+def test_comfortable_hours_tool_returns_recorded_hours_to_the_model():
+    result = tool_result("comfortable_hours", {
+        "destination_name": "Lo scugnizzo", "date": "2026-07-08",
+    })
+    assert result["destination"] == "Lo scugnizzo"
+    assert result["indicator"] == "fraction_below_38"
+    assert result["number_of_hours_returned"] == len(result["hours"]) > 0
+
+
+def test_interventions_tool_returns_ranked_candidates_to_the_model():
+    result = tool_result("suggest_interventions", {"top_n": 3})
+    assert result["candidate_count"] == len(result["candidates"]) == 3
+    assert [candidate["rank"] for candidate in result["candidates"]] == sorted(
+        candidate["rank"] for candidate in result["candidates"]
+    )
+
+
+@pytest.mark.parametrize("arguments", [
+    {},
+    {"destination_name": "unknown destination"},
+    {"longitude": 181, "latitude": 45},
+])
+def test_invalid_comfortable_hours_arguments_are_reported_to_model(arguments):
+    assert "error" in tool_result("comfortable_hours", arguments)
+
+
+def test_invalid_legacy_path_arguments_are_reported_to_model():
+    assert tool_result("find_coolest_path", {})["success"] is False
 
 
 def test_relative_departure_time_keeps_timezone():
