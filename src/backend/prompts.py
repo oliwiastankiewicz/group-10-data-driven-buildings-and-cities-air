@@ -112,5 +112,3 @@ def build_system_prompt(user_role: str, timezone: str = "Europe/Amsterdam") -> s
         + "\n\n"
         + get_time_context(timezone)
     )
-
-

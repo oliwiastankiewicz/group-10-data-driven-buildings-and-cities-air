@@ -297,5 +297,3 @@ def execute_tool(tool_call, timezone="Europe/Amsterdam") -> dict:
             "success": False,
             "error": "The requested operation could not be completed.",
         }
-
-
