@@ -9,6 +9,8 @@ import networkx as nx
 from ..prompts import build_system_prompt
 from ..tools import execute_tool, tools
 
+from .urban_analysis import comfortable_hours, suggest_interventions
+
 from .routing import find_destination_routes
 
 logger = logging.getLogger(__name__)
@@ -81,8 +83,101 @@ ROUTING_TOOL = {
 }
 
 
-# Combine the existing tools with the routing tool.
-ALL_TOOLS = list(tools) + [ROUTING_TOOL]
+COMFORTABLE_HOURS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "comfortable_hours",
+        "description": (
+            "Find the most favourable recorded outdoor hours at a "
+            "destination using Q1_destination_hourly.csv. Use when "
+            "the user asks when to visit a location or spend time outdoors."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "destination_name": {
+                    "type": "string",
+                    "description": "Name of the destination, if known.",
+                },
+                "longitude": {
+                    "type": "number",
+                    "description": "Destination longitude, if no name is given.",
+                },
+                "latitude": {
+                    "type": "number",
+                    "description": "Destination latitude, if no name is given.",
+                },
+                "date": {
+                    "type": "string",
+                    "description": "Date to analyse, for example 2026-07-08.",
+                },
+                "top_n": {
+                    "type": "integer",
+                    "description": "Number of favourable hourly periods to return.",
+                },
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+INTERVENTIONS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "suggest_interventions",
+        "description": (
+            "Find the highest-ranked shade opportunity segments "
+            "in the study area. Use this tool when an urban planner "
+            "asks where trees or shade structures could be added "
+            "to improve outdoor thermal comfort."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "top_n": {
+                    "type": "integer",
+                    "description": ("Number of intervention candidates to return."),
+                },
+                "objective": {
+                    "type": "string",
+                    "description": (
+                        "Planning objective, such as improving "
+                        "outdoor thermal comfort."
+                    ),
+                },
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+# Keep the existing tools, except the outdated dummy implementations.
+BASE_TOOLS = [
+    tool
+    for tool in tools
+    if tool.get("function", {}).get("name")
+    not in {
+        "suggest_interventions",
+        "comfortable_hours",
+    }
+]
+
+ALL_TOOLS = BASE_TOOLS + [
+    ROUTING_TOOL,
+    COMFORTABLE_HOURS_TOOL,
+    INTERVENTIONS_TOOL,
+]
+
+q3_tools = [
+    tool for tool in ALL_TOOLS if tool["function"]["name"] == "suggest_interventions"
+]
+
+print("Number of Q3 tool definitions:", len(q3_tools))
+print("Q3 schema:", q3_tools[0]["function"]["parameters"])
 
 
 # ==================================================
@@ -245,6 +340,36 @@ def dispatch_tool(tool_call, timezone: str, user_role: str):
     # New destination-routing tool.
     if tool_name == "find_destination_routes":
         return execute_routing_tool(arguments, user_role)
+
+    if tool_name == "comfortable_hours":
+        try:
+            return comfortable_hours(
+                destination_name=arguments.get("destination_name"),
+                longitude=arguments.get("longitude"),
+                latitude=arguments.get("latitude"),
+                date=arguments.get("date"),
+                top_n=int(arguments.get("top_n", 5)),
+            )
+        except (ValueError, FileNotFoundError) as error:
+            return {"error": str(error)}
+        except Exception:
+            logger.exception("Comfortable-hours analysis failed.")
+            return {"error": "Could not calculate comfortable hours."}
+
+    if tool_name == "suggest_interventions":
+        try:
+            return suggest_interventions(
+                top_n=int(arguments.get("top_n", 6)),
+                objective=arguments.get(
+                    "objective",
+                    "improve outdoor thermal comfort",
+                ),
+            )
+        except (ValueError, FileNotFoundError) as error:
+            return {"error": str(error)}
+        except Exception:
+            logger.exception("Intervention analysis failed.")
+            return {"error": "Could not retrieve intervention candidates."}
 
     # Existing ShadePath tools.
     return execute_tool(tool_call, timezone)
