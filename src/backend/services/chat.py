@@ -2,6 +2,7 @@
 
 import json
 import logging
+from math import isfinite
 from threading import RLock
 
 import networkx as nx
@@ -222,6 +223,41 @@ ALL_TOOLS = [
     COMFORTABLE_HOURS_TOOL,
     INTERVENTIONS_TOOL,
 ]
+TOOL_SCHEMAS = {
+    tool["function"]["name"]: tool["function"]["parameters"] for tool in ALL_TOOLS
+}
+
+
+def tool_argument_error(tool_name: str, arguments: dict) -> str | None:
+    """Validate model-supplied arguments against the advertised tool schema."""
+    schema = TOOL_SCHEMAS.get(tool_name)
+    if schema is None:
+        return f"Unknown tool: {tool_name}"
+
+    for name in schema.get("required", []):
+        if name not in arguments:
+            return f"Missing required tool argument: {name}"
+
+    properties = schema["properties"]
+    for name, value in arguments.items():
+        if name not in properties:
+            return f"Unsupported tool argument: {name}"
+        specification = properties[name]
+        expected = specification["type"]
+        valid = (
+            (expected == "string" and isinstance(value, str))
+            or (expected == "integer" and type(value) is int)
+            or (
+                expected == "number"
+                and type(value) in (int, float)
+                and isfinite(value)
+            )
+        )
+        if not valid:
+            return f"{name} must be a {expected}."
+        if "enum" in specification and value not in specification["enum"]:
+            return f"Unsupported {name}: {value}"
+    return None
 
 
 # ==================================================
@@ -457,6 +493,10 @@ def dispatch_tool(tool_call, timezone: str, user_role: str):
 
     except (json.JSONDecodeError, ValueError) as error:
         return {"error": f"Invalid tool arguments: {error}"}
+
+    validation_error = tool_argument_error(tool_name, arguments)
+    if validation_error:
+        return {"error": validation_error}
 
     # New destination-routing tool.
     if tool_name == "find_destination_routes":

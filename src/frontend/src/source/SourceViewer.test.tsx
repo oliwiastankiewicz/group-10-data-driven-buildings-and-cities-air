@@ -10,10 +10,10 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
-      const file = String(url).includes('UTCI')
+      const name = String(url).includes('UTCI')
         ? '../backend/data/pet/UTCI_20260708_1500.tif'
         : '../../data/inputs/DEM.tif';
-      const b = readFileSync(resolve(process.cwd(), file));
+      const b = readFileSync(resolve(process.cwd(), name));
       return new Response(b);
     })
   );

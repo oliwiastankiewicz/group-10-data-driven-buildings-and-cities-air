@@ -1,5 +1,4 @@
 // Vite emits the tracked source files as versioned build assets; no backend is needed.
-// Hourly UTCI rasters live with the routing service, which reads the same files.
 const hours = import.meta.glob('../../../backend/data/pet/*.tif', {
   query: '?url',
   import: 'default',

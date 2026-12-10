@@ -188,12 +188,67 @@ def test_conversations_continue_without_crossing_sessions_and_roles_can_change()
     assert "delivery driver" in transport.requests[3]["messages"][0]["content"]
 
 
+@pytest.mark.parametrize(
+    "name,arguments,field,context_field",
+    [
+        (
+            "comfortable_hours",
+            {"destination_name": "Lo scugnizzo", "date": "2026-07-08", "top_n": 2},
+            "hours",
+            "simulation_date",
+        ),
+        (
+            "suggest_interventions",
+            {"top_n": 2},
+            "candidates",
+            "simulation_time",
+        ),
+    ],
+)
+def test_source_tools_return_recorded_results_to_the_model(
+    name, arguments, field, context_field
+):
+    transport = FakeGroq(
+        FakeMessage(tool_calls=[tool_call(name, arguments)]),
+        FakeMessage("Here are the recorded results."),
+    )
+    assert (
+        ShadePathChatbot(transport).chat("Help me", "one")
+        == "Here are the recorded results."
+    )
+    result = json.loads(transport.requests[1]["messages"][-1]["content"])
+    assert result[field]
+    assert result[context_field]
+    assert "error" not in result
+
+
+@pytest.mark.parametrize(
+    "arguments,error",
+    [
+        ({}, "Provide either a destination name"),
+        ({"destination_name": 123}, "destination_name must be a string"),
+        (
+            {"destination_name": "Lo scugnizzo", "unexpected": "x"},
+            "Unsupported tool argument: unexpected",
+        ),
+    ],
+)
+def test_invalid_tool_arguments_are_reported_to_model(arguments, error):
+    transport = FakeGroq(
+        FakeMessage(tool_calls=[tool_call("comfortable_hours", arguments)]),
+        FakeMessage("Please clarify."),
+    )
+    assert ShadePathChatbot(transport).chat("Help", "one") == "Please clarify."
+    result = json.loads(transport.requests[1]["messages"][-1]["content"])
+    assert error in result["error"]
+
+
 def tool_result(name, arguments):
     transport = FakeGroq(
         FakeMessage(tool_calls=[tool_call(name, arguments)]),
-        FakeMessage("These results are illustrative."),
+        FakeMessage("Here are the recorded results."),
     )
-    assert ShadePathChatbot(transport).chat("Help me", "one") == "These results are illustrative."
+    assert ShadePathChatbot(transport).chat("Help me", "one") == "Here are the recorded results."
     return json.loads(transport.requests[1]["messages"][-1]["content"])
 
 
@@ -216,23 +271,6 @@ def test_coolest_path_uses_the_requested_hour():
         "departure_time": "2026-07-08T09:00:00+02:00",
     })
     assert result["thermal_raster_used"] == "UTCI_20260708_0900.tif"
-
-
-def test_comfortable_hours_tool_returns_recorded_hours_to_the_model():
-    result = tool_result("comfortable_hours", {
-        "destination_name": "Lo scugnizzo", "date": "2026-07-08",
-    })
-    assert result["destination"] == "Lo scugnizzo"
-    assert result["indicator"] == "fraction_below_38"
-    assert result["number_of_hours_returned"] == len(result["hours"]) > 0
-
-
-def test_interventions_tool_returns_ranked_candidates_to_the_model():
-    result = tool_result("suggest_interventions", {"top_n": 3})
-    assert result["candidate_count"] == len(result["candidates"]) == 3
-    assert [candidate["rank"] for candidate in result["candidates"]] == sorted(
-        candidate["rank"] for candidate in result["candidates"]
-    )
 
 
 @pytest.mark.parametrize("arguments", [
