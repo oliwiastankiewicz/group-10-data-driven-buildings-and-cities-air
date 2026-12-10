@@ -2,6 +2,7 @@ from pathlib import Path
 from datetime import datetime
 import math
 import re
+import time
 
 import numpy as np
 import pandas as pd
@@ -13,7 +14,7 @@ from shapely import wkt
 from shapely.geometry import LineString
 from shapely.ops import transform as transform_geometry
 
-from destination_search import find_destinations
+from .destination_search import find_destinations
 
 # ==================================================
 # 1. CONFIGURATION
@@ -609,12 +610,9 @@ def find_balanced_route(
 # 12. MAIN FUNCTION: FIND DESTINATION ROUTES
 # ==================================================
 
-import time
-import networkx as nx
-
 
 def find_destination_routes(
-    origin_lon, origin_lat, category, departure_time, user_type="pedestrian", top_n=5
+    origin_lon, origin_lat, category, departure_time, user_type="pedestrian", top_n=2
 ):
     """
     Search for destinations of a category and calculate
