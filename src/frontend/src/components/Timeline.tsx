@@ -3,6 +3,7 @@ import { getScenario, tempColor } from '../data/cityData';
 import { clamp, hourLabel, useAppState } from '../state/AppContext';
 
 interface TimelineProps {
+  airProfile?: number[] | null;
   caption?: string;
   showPlay?: boolean;
 }
@@ -11,6 +12,7 @@ const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
 export function Timeline({
   caption = 'Local time · CET',
+  airProfile,
   showPlay = true
 }: TimelineProps) {
   const { scenario, hour, setHour, activeMods } = useAppState();
@@ -128,8 +130,8 @@ export function Timeline({
             <i
               key={h}
               style={{
-                background: tempColor(
-                  (scn.curve[h] + scn.curve[h + 1]) / 2 + (activeMods.air ?? 0)
+                background: airProfile === null ? '#dde1dd' : tempColor(
+                  airProfile ? (airProfile[h] + airProfile[h + 1]) / 2 : (scn.curve[h] + scn.curve[h + 1]) / 2 + (activeMods.air ?? 0)
                 ),
                 opacity: 0.72
               }}

@@ -1,3 +1,4 @@
+import { useThermalAnalysis } from '../state/useThermalAnalysis';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CityMap, CityMapHandle } from './CityMap';
@@ -73,6 +74,8 @@ export function Workspace() {
     temperature,
     resetState
   } = useAppState();
+  const thermal = useThermalAnalysis({ scenario, hour, threshold, activeInterventions, comparison }, mode === 'thermal');
+  const thermalUnavailable = mode === 'thermal' && !thermal.data;
   useEffect(() => {
     if (layerPath.current === pathname) return;
     layerPath.current = pathname;
@@ -341,10 +344,12 @@ export function Workspace() {
         <button
           className="export-control"
           aria-label="Export"
+          disabled={thermalUnavailable}
           title="Export figure"
           onClick={() =>
             downloadFigure({
               mode,
+              thermal: mode === 'thermal' ? thermal.data : undefined,
               scenario,
               hour,
               threshold,
@@ -392,8 +397,9 @@ export function Workspace() {
           </svg>
         </button>
       </header>
-      <div className="workspace-map">
+      <div className="workspace-map" style={{ visibility: thermalUnavailable ? 'hidden' : 'visible' }} aria-busy={thermal.loading}>
         <CityMap
+          analysis={mode === 'thermal' ? thermal.data?.state : undefined}
           ref={mapRef}
           selectedNodeId={selectionKind === 'node' ? selectedNode : null}
           selectedRouteId={selectionKind === 'route' ? selectedRoute : null}
@@ -415,6 +421,10 @@ export function Workspace() {
           showOpenRoutes={openRoutes}
         />
       </div>
+      {thermalUnavailable && <div className="analysis-fetch-state" role={thermal.error ? 'alert' : 'status'}>
+        <p>{thermal.error ?? 'Loading Thermal analysis…'}</p>
+        {thermal.error && <button onClick={thermal.retry}>Retry Thermal analysis</button>}
+      </div>}
       <aside
         id="workspace-panel"
         className="workspace-panel"
@@ -432,11 +442,12 @@ export function Workspace() {
             aria-selected={panelTab === tab} aria-controls={tab === 'analysis' ? 'analysis-panel' : 'chat-panel'}
             tabIndex={panelTab === tab ? 0 : -1} onClick={() => setPanelTab(tab)}>{tab === 'analysis' ? 'Analysis' : 'Chat'}</button>)}
         </div>
-        <div id="analysis-panel" role="tabpanel" aria-labelledby={`tab-${mode} panel-tab-analysis`} hidden={panelTab !== 'analysis'}>
+        <div id="analysis-panel" role="tabpanel" aria-labelledby={`tab-${mode} panel-tab-analysis`} hidden={panelTab !== 'analysis' || thermalUnavailable}>
         <div className="panel-heading">
           <h2>{MODES.find((m) => m[0] === mode)![1]}</h2>
         </div>
         <ModePanel
+          thermal={mode === 'thermal' ? thermal.data : undefined}
           key={mode}
           mode={mode}
           selectedNode={selectedNode}
@@ -497,7 +508,7 @@ export function Workspace() {
         </button>
       </div>
       <div className="workspace-timeline">
-        <Timeline caption="Torino time" />
+        <Timeline caption="Torino time" airProfile={mode === 'thermal' ? thermal.data?.air_profile ?? null : undefined} />
       </div>
     </main>
   );

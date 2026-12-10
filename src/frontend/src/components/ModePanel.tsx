@@ -1,3 +1,4 @@
+import type { ThermalResponse } from '../api/contracts';
 import {
   chainCredit,
   connectedHours,
@@ -13,6 +14,7 @@ import { HourStrip, ProfileChart } from './AnalysisCharts';
 import type { AnalysisMode } from './Workspace';
 
 interface ModePanelProps {
+  thermal?: ThermalResponse;
   selectionKind: 'node' | 'route' | null;
   mode: AnalysisMode;
   selectedNode: string | null;
@@ -24,6 +26,7 @@ interface ModePanelProps {
 }
 
 export function ModePanel({
+  thermal,
   mode,
   selectionKind,
   selectedNode,
@@ -48,13 +51,13 @@ export function ModePanel({
   } = useAppState();
   const mods = activeMods;
   const projectedMods = modsFor(active);
-  const projected = derive(scenario, hour, threshold, projectedMods);
-  const baseline = derive(scenario, hour, threshold);
-  const d = derive(scenario, hour, threshold, mods);
+  const projected = mode === 'thermal' && thermal ? thermal.projected : derive(scenario, hour, threshold, projectedMods);
+  const baseline = mode === 'thermal' && thermal ? thermal.baseline : derive(scenario, hour, threshold);
+  const d = mode === 'thermal' && thermal ? thermal.state : derive(scenario, hour, threshold, mods);
   const node = d.nodes.find((n) => n.id === selectedNode);
   const route = d.routes.find((r) => r.id === selectedRoute)!;
   const hours = connectedHours(scenario, threshold, mods);
-  const series = [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
+  const series = mode === 'thermal' && thermal ? thermal.series : [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
     name: n.name,
     color: ['#C65B4B', '#378B75', '#367E9B'][i],
     values: getScenario(scenario).curve.map(
@@ -102,6 +105,7 @@ export function ModePanel({
     <>
       {mode === 'thermal' && (
         <>
+          <p className="mb-4 text-xs leading-relaxed text-[#626b66]">Illustrative data — no live measurements or calibrated model.</p>
           <dl className="panel-metrics">
             <Metric
               label="Air temperature"

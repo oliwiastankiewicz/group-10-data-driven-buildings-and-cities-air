@@ -1,6 +1,6 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
@@ -45,11 +45,11 @@ it('shows pending state and prevents duplicate sends until the response arrives'
   await user.click(screen.getByRole('tab', { name: 'Chat' }));
   await user.type(screen.getByLabelText('Message'), 'Help with shade');
   await user.click(screen.getByRole('button', { name: 'Send' }));
-  expect(screen.getByRole('status')).toHaveTextContent('ShadePath is thinking');
+  expect(within(screen.getByRole('tabpanel', { name: 'Chat' })).getByRole('status')).toHaveTextContent('ShadePath is thinking');
   expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled();
   expect(screen.getByLabelText('Message')).toBeDisabled();
   await act(async () => finish({ data: { reply: 'Use the porticoes.', demo_data: true }, status: 200, statusText: 'OK', headers: {}, config: {} } as AxiosResponse));
-  expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  expect(within(screen.getByRole('tabpanel', { name: 'Chat' })).queryByRole('status')).not.toBeInTheDocument();
 });
 
 it.each([503, 0, 400])('keeps the draft after error %s and lets the user retry', async (status) => {
@@ -64,11 +64,11 @@ it.each([503, 0, 400])('keeps the draft after error %s and lets the user retry',
   await user.click(screen.getByRole('tab', { name: 'Chat' }));
   await user.type(screen.getByLabelText('Message'), 'Please help');
   await user.click(screen.getByRole('button', { name: 'Send' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent(status === 400 ? 'could not be sent' : 'unavailable');
+  expect(await within(screen.getByRole('tabpanel', { name: 'Chat' })).findByRole('alert')).toHaveTextContent(status === 400 ? 'could not be sent' : 'unavailable');
   expect(screen.getByLabelText('Message')).toHaveValue('Please help');
   fail = false;
   await user.click(screen.getByRole('button', { name: 'Send' }));
   expect(await screen.findByText('Recovered reply.')).toBeVisible();
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  expect(within(screen.getByRole('tabpanel', { name: 'Chat' })).queryByRole('alert')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Message')).toHaveValue('');
 });
