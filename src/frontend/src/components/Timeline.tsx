@@ -7,6 +7,7 @@ interface TimelineProps {
   airProfile?: number[] | null;
   caption?: string;
   showPlay?: boolean;
+  paused?: boolean;
 }
 
 const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
@@ -14,7 +15,8 @@ const TICKS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 export function Timeline({
   caption = 'Local time · CET',
   airProfile,
-  showPlay = true
+  showPlay = true,
+  paused = false
 }: TimelineProps) {
   const { scenario, hour, setHour, activeMods, colorblind } = useAppState();
   const scn = getScenario(scenario);
@@ -29,7 +31,7 @@ export function Timeline({
   }, [hour]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || paused) return;
 
     let rafId = 0;
     let last = 0;
@@ -46,7 +48,7 @@ export function Timeline({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [playing, setHour]);
+  }, [playing, paused, setHour]);
 
   const updateFromClientX = (clientX: number) => {
     if (!trackRef.current) return;

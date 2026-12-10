@@ -4,7 +4,7 @@ import { MODES, WorkspaceModeTabs } from './WorkspaceModeTabs';
 import { ComparisonControl, DimensionControl } from './WorkspaceViewControls';
 import { useAnalysis } from '../state/useAnalysis';
 import { fetchConnectivity, fetchInterventions, fetchThermal } from '../api/analysis';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CityMap, CityMapHandle } from './CityMap';
 import { downloadFigure } from './exportFigure';
@@ -13,6 +13,17 @@ import { Timeline } from './Timeline';
 import { ChatPanel } from './ChatPanel';
 import { scenarios } from '../data/cityData';
 import { LayerState, useAppState } from '../state/AppContext';
+
+const GameMode = lazy(() => import('./GameMode').catch(() => ({ default: GameModeUnavailable })));
+
+function GameModeUnavailable({ onExit }: { onExit: () => void }) {
+  return (
+    <div className="analysis-fetch-state" role="alert">
+      <p>Game mode could not load. Reload Open City to try again.</p>
+      <button onClick={onExit}>Dismiss</button>
+    </div>
+  );
+}
 
 export type AnalysisMode = 'thermal' | 'connectivity' | 'interventions';
 function defaultLayers(mode: AnalysisMode): LayerState {
@@ -38,6 +49,10 @@ export function Workspace() {
     () => (pathname === '/settings' ? 'settings' : null)
   );
   const [panelOpen, setPanelOpen] = useState(true);
+  const [gameMode, setGameMode] = useState(false);
+  const closeGame = useCallback(() => setGameMode(false), []);
+  const gameButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreGameFocus = useRef(false);
   const [panelTab, setPanelTab] = useState<'analysis' | 'chat'>('analysis');
   const [selectedRoute, setSelectedRoute] = useState('r1');
   const [openRoutes, setOpenRoutes] = useState(true);
@@ -72,6 +87,13 @@ export function Workspace() {
   const remote = mode === 'thermal' ? thermal : mode === 'connectivity' ? connectivity : planning;
   const remoteLabel = MODES.find((entry) => entry[0] === mode)![1];
   const analysisUnavailable = !remote.data;
+  useLayoutEffect(() => {
+    if (!gameMode && restoreGameFocus.current) {
+      restoreGameFocus.current = false;
+      gameButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [gameMode]);
+
   useEffect(() => {
     if (layerPath.current === pathname) return;
     layerPath.current = pathname;
@@ -121,6 +143,34 @@ export function Workspace() {
         </label>
         <ComparisonControl enabled={activeInterventions.length > 0} value={comparison} onChange={setComparison} />
         <DimensionControl dimension={dimension} supports3D={supports3D} onChange={(value) => { setDimension(value); mapRef.current?.setMode(value); }} />
+        <button
+          ref={gameButtonRef}
+          className="game-toggle"
+          aria-label="Game mode"
+          aria-haspopup="dialog"
+          aria-pressed={gameMode}
+          title="Game mode"
+          onClick={() => {
+            restoreGameFocus.current = true;
+            setUtility(null);
+            setGameMode((open) => !open);
+          }}
+        >
+          <svg
+            className="utility-icon"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            aria-hidden="true"
+          >
+            <path d="M7 8h10a5 5 0 0 1 4.6 7l-1.2 3a2 2 0 0 1-3.4.7L14.5 16h-5l-2.5 2.7a2 2 0 0 1-3.4-.7l-1.2-3A5 5 0 0 1 7 8Z" />
+            <path d="M8 11v3m-1.5-1.5h3M16 11.5h.01M18 13.5h.01" />
+          </svg>
+          <span>Game</span>
+        </button>
         <WorkspaceUtilities utility={utility} setUtility={setUtility} reset={reset} />
         <button
           className="export-control"
@@ -296,8 +346,13 @@ export function Workspace() {
         </button>
       </div>
       <div className="workspace-timeline">
-        <Timeline caption="Torino time" airProfile={remote.data?.air_profile ?? null} />
+        <Timeline caption="Torino time" airProfile={remote.data?.air_profile ?? null} paused={gameMode} />
       </div>
+      {gameMode && (
+        <Suspense fallback={<span className="visually-hidden" role="status">Loading game mode…</span>}>
+          <GameMode onExit={closeGame} />
+        </Suspense>
+      )}
     </main>
   );
 }
