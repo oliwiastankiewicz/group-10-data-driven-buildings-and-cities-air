@@ -1,4 +1,4 @@
-import type { ThermalResponse } from '../api/contracts';
+import type { ConnectivityResponse, ThermalResponse } from '../api/contracts';
 import {
   connectedHours,
   dayProfile,
@@ -15,6 +15,7 @@ import type { AnalysisMode } from './Workspace';
 
 export interface FigureOptions {
   thermal?: ThermalResponse;
+  connectivity?: ConnectivityResponse;
   comparison?: Comparison;
   mode: AnalysisMode;
   scenario: string;
@@ -58,7 +59,7 @@ export function buildFigure(options: FigureOptions): string {
   add('title', {}, `Open City · ${title}`);
   label(`Open City / ${title}`, 24, 28, 18);
   label(
-    `${options.thermal?.state.scenario.label ?? getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
+    `${options.thermal?.state.scenario.label ?? options.connectivity?.state.scenario.label ?? getScenario(scenario).label} · ${hourLabel(hour)} · Threshold ${temperature(threshold)}`,
     24,
     52
   );
@@ -66,7 +67,8 @@ export function buildFigure(options: FigureOptions): string {
     ? (options.comparison ?? 'after')
     : 'before';
   const mods = comparisonMods(activeInterventions, comparison);
-  const d = mode === 'thermal' && options.thermal ? options.thermal.state : derive(scenario, hour, threshold, mods);
+  const remote = mode === 'thermal' ? options.thermal : mode === 'connectivity' ? options.connectivity : undefined;
+  const d = remote?.state ?? derive(scenario, hour, threshold, mods);
   label(
     `Comparison: ${comparison === 'before' ? 'Before' : 'After'} · Air ${temperature(d.air)} · Usable ${Math.round(d.usableShare * 100)}%`,
     24,
@@ -105,10 +107,11 @@ export function buildFigure(options: FigureOptions): string {
     });
     label('Solid: open route · Dashed: heat barrier', 24, 390, 11);
     label(
-      `${d.passableRoutes}/${d.routes.length} routes open · ${connectedHours(scenario, threshold, mods).toFixed(1)} connected hours`,
+      `${d.passableRoutes}/${d.routes.length} routes open · ${(options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
       24,
       420
     );
+    if (options.connectivity) label(`${options.connectivity.reachable_nodes} cooling spaces reachable from Home`, 24, 442, 11);
   } else {
     const series =
       mode === 'thermal'
@@ -193,7 +196,7 @@ export function buildFigure(options: FigureOptions): string {
           .join('; ') || 'No interventions selected'
       );
       label(
-        `${activeInterventions.length} interventions · ${d.accessibleNodes} usable spaces · ${connectedHours(scenario, threshold, mods).toFixed(1)} connected hours`,
+        `${activeInterventions.length} interventions · ${d.accessibleNodes} usable spaces · ${(options.connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods)).toFixed(1)} connected hours`,
         24,
         438,
         11

@@ -3,13 +3,18 @@ import json
 from math import floor
 from pathlib import Path
 
-from ..schemas.analysis import ThermalResponse
+from ..schemas.analysis import ConnectivityResponse, ThermalResponse
 
 DEFAULT_DATASET = Path(__file__).resolve().parents[3] / "data" / "demo-city.json"
 
 
 def credit(temperature, threshold):
     return max(0, min(1, (threshold - temperature) / 1.5 + 0.5))
+
+
+def air_at(curve, hour):
+    index = max(0, min(23, floor(hour)))
+    return curve[index] + (curve[index + 1] - curve[index]) * (hour - index)
 
 
 class AnalysisService:
@@ -25,10 +30,7 @@ class AnalysisService:
     def derive(self, scenario_id, hour, threshold, mods=None):
         mods = mods or {}
         scenario = next(s for s in self.data["scenarios"] if s["id"] == scenario_id)
-        index = max(0, min(23, floor(hour)))
-        fraction = hour - index
-        curve = scenario["curve"]
-        baseline_air = curve[index] + (curve[index + 1] - curve[index]) * fraction
+        baseline_air = air_at(scenario["curve"], hour)
         air = baseline_air + mods.get("air", 0)
         nodes = []
         for spec in self.data["nodes"]:
@@ -53,18 +55,60 @@ class AnalysisService:
             "hottest": max(nodes, key=lambda node: node["temp"])
         }
 
-    def thermal(self, scenario, hour, threshold, active, comparison):
+    def analysis(self, scenario, hour, threshold, active, comparison):
         projected_mods = self.mods_for(active)
         mods = projected_mods if comparison == "after" else {}
         state = self.derive(scenario, hour, threshold, mods)
-        series = [{
-            "name": node["name"], "color": ["#c65b4b", "#378b75", "#367e9b"][i],
-            "values": [t + node["shade"] + mods.get("air", 0) + mods.get("node", 0) for t in state["scenario"]["curve"]]
-        } for i, node in enumerate(self.data["nodes"][:3])]
-        return ThermalResponse.model_validate({
+        return {
             "state": state,
             "baseline": self.derive(scenario, hour, threshold),
             "projected": self.derive(scenario, hour, threshold, projected_mods),
-            "series": series,
             "air_profile": [t + mods.get("air", 0) for t in state["scenario"]["curve"]]
+        }
+
+    def thermal(self, scenario, hour, threshold, active, comparison):
+        result = self.analysis(scenario, hour, threshold, active, comparison)
+        mods = self.mods_for(active) if comparison == "after" else {}
+        result["series"] = [{
+            "name": node["name"], "color": ["#c65b4b", "#378b75", "#367e9b"][i],
+            "values": [t + node["shade"] + mods.get("air", 0) + mods.get("node", 0) for t in result["state"]["scenario"]["curve"]]
+        } for i, node in enumerate(self.data["nodes"][:3])]
+        return ThermalResponse.model_validate(result)
+
+    def chain_credit(self, scenario, hour, threshold, mods=None):
+        mods = mods or {}
+        curve = next(s["curve"] for s in self.data["scenarios"] if s["id"] == scenario)
+        air = air_at(curve, hour) + mods.get("air", 0)
+        # Preserve the prototype's Home → Piazza → Park chain definition.
+        return min(credit(air + route["exposure"] + mods.get("route", 0), threshold) for route in self.data["routes"][:2])
+
+    def connected_hours(self, scenario, threshold, mods=None):
+        return sum(self.chain_credit(scenario, 7 + quarter / 4, threshold, mods) * 0.25 for quarter in range(60))
+
+    def connectivity(self, scenario, hour, threshold, active, comparison):
+        result = self.analysis(scenario, hour, threshold, active, comparison)
+        projected_mods = self.mods_for(active)
+        mods = projected_mods if comparison == "after" else {}
+        state = result["state"]
+        reached = {"Home"}
+        while True:
+            previous = len(reached)
+            for route in state["routes"]:
+                if route["passable"]:
+                    if route["from"] in reached:
+                        reached.add(route["to"])
+                    if route["to"] in reached:
+                        reached.add(route["from"])
+            if len(reached) == previous:
+                break
+        ids = [node["id"] for node in state["nodes"] if node["usable"] and node["id"] in reached]
+        result.update({
+            "connected_hours": self.connected_hours(scenario, threshold, mods),
+            "baseline_connected_hours": self.connected_hours(scenario, threshold),
+            "projected_connected_hours": self.connected_hours(scenario, threshold, projected_mods),
+            "reachable_nodes": len(ids), "reachable_node_ids": ids,
+            "chain_profile": [self.chain_credit(scenario, h, threshold, mods) for h in range(24)],
+            "baseline_chain_profile": [self.chain_credit(scenario, h, threshold) for h in range(24)],
+            "projected_chain_profile": [self.chain_credit(scenario, h, threshold, projected_mods) for h in range(24)]
         })
+        return ConnectivityResponse.model_validate(result)

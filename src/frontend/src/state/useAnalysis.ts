@@ -1,22 +1,21 @@
 import { useEffect, useState } from 'react';
-import { fetchThermal } from '../api/analysis';
-import type { AnalysisQuery, ThermalResponse } from '../api/contracts';
+import type { AnalysisQuery } from '../api/contracts';
 
-export function useThermalAnalysis(query: AnalysisQuery, enabled: boolean) {
+export function useAnalysis<T>(query: AnalysisQuery, enabled: boolean, fetcher: (query: AnalysisQuery, signal?: AbortSignal) => Promise<T>, label: string) {
   const key = enabled ? JSON.stringify(query) : '';
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; data?: ThermalResponse; error?: string }>({ key: '' });
+  const [result, setResult] = useState<{ key: string; data?: T; error?: string }>({ key: '' });
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
     let current = true;
     setResult({ key });
-    fetchThermal(JSON.parse(key), controller.signal).then(
+    fetcher(JSON.parse(key), controller.signal).then(
       (data) => { if (current) setResult({ key, data }); },
-      () => { if (current) setResult({ key, error: 'Thermal analysis is unavailable. Please try again.' }); }
+      () => { if (current) setResult({ key, error: `${label} analysis is unavailable. Please try again.` }); }
     );
     return () => { current = false; controller.abort(); };
-  }, [key, attempt]);
+  }, [key, attempt, fetcher, label]);
   const matching = result.key === key && enabled;
   return {
     data: matching ? result.data : undefined,
