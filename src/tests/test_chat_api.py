@@ -1,3 +1,5 @@
+import pytest
+from backend.config import Settings
 from fastapi.testclient import TestClient
 
 from backend.main import create_app
@@ -11,8 +13,6 @@ def test_http_chat_uses_real_service_with_fake_external_transport():
     assert response.json() == {"reply": "Hello from ShadePath.", "session_id": "browser-one", "demo_data": True}
 
 
-import pytest
-from backend.config import Settings
 
 
 @pytest.mark.parametrize("patch", [
