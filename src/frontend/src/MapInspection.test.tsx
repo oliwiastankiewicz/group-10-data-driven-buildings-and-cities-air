@@ -59,3 +59,28 @@ it('selects map nodes/routes, excludes filtered paths, and retains context in th
   await user.click(screen.getByRole('tab', { name: 'Thermal' }));
   expect(screen.getByLabelText('Cooling location')).toHaveValue('n01');
 });
+
+it('keeps the highlighted corridor selected on its shared segment', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/connectivity']}>
+      <App />
+    </MemoryRouter>
+  );
+  const canvas = screen
+    .getByLabelText('Map of central Torino')
+    .querySelector('canvas')!;
+  const corridor = screen.getByLabelText('Corridor');
+  pick(canvas, 296, 202); // Piazza → Giardini Reali, on its distinct leg
+  expect(corridor).toHaveValue('r3');
+  pick(canvas, 325, 219); // the highlighted path overlaps r1 here
+  expect(corridor).toHaveValue('r3');
+  expect(screen.getByText('Piazza → Giardini Reali')).toBeVisible();
+
+  pick(canvas, 538, 352); // a visibly distinct corridor remains pickable
+  expect(corridor).toHaveValue('r2');
+  pick(canvas, 296, 202);
+  await user.click(screen.getByRole('checkbox', { name: 'Heat barriers' }));
+  pick(canvas, 325, 219); // r3 is hidden, so only the open route can win
+  expect(corridor).toHaveValue('r1');
+});

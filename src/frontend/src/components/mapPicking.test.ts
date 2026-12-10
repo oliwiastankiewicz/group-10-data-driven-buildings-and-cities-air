@@ -37,3 +37,23 @@ it('uses a touch-sized radius, prioritizes nodes, and ignores misses and hidden 
     )
   ).toEqual({ kind: 'route', id: 'zero' });
 });
+
+it('favors an outlined route for a near tie without taking hits from a distinct route', () => {
+  const routes = [
+    { id: 'near', points: [{ x: 0, y: 0 }, { x: 100, y: 0 }] },
+    {
+      id: 'highlighted',
+      points: [{ x: 0, y: 0.5 }, { x: 50, y: 0.5 }, { x: 100, y: 8 }],
+      highlighted: true
+    }
+  ];
+
+  expect(pickMapFeature({ x: 25, y: 0 }, [], routes)).toEqual({
+    kind: 'route',
+    id: 'highlighted'
+  });
+  expect(pickMapFeature({ x: 95, y: 0 }, [], routes)).toEqual({
+    kind: 'route',
+    id: 'near'
+  });
+});

@@ -3,9 +3,9 @@ import {
   connectedHours,
   dayProfile,
   derive,
-  getScenario,
   interventions,
   modsFor,
+  nodeDayProfile,
   nodes
 } from '../data/cityData';
 import { useAppState } from '../state/AppContext';
@@ -54,12 +54,10 @@ export function ModePanel({
   const node = d.nodes.find((n) => n.id === selectedNode);
   const route = d.routes.find((r) => r.id === selectedRoute)!;
   const hours = connectedHours(scenario, threshold, mods);
-  const series = [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
+  const series = nodes.slice(0, 3).map((n, i) => ({
     name: n.name,
     color: ['#C65B4B', '#378B75', '#367E9B'][i],
-    values: getScenario(scenario).curve.map(
-      (t) => t + n.shade + (mods.air ?? 0) + (mods.node ?? 0)
-    )
+    values: nodeDayProfile(scenario, n, mods)
   }));
   const reached = new Set(['Home']);
   for (let i = 0; i < d.nodes.length; i++)

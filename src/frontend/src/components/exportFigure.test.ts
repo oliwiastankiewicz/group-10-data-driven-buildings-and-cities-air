@@ -77,3 +77,55 @@ it('exports the active Before or After analysis in every mode', () => {
     }
   }
 });
+
+it('keeps the coldest hours inside the same Thermal plot in Before and After', () => {
+  const options = {
+    mode: 'thermal' as const,
+    scenario: 'typical',
+    hour: 5,
+    threshold: 31.5,
+    unit: 'C' as const,
+    activeInterventions: ['shade', 'trees', 'link', 'refuge']
+  };
+  const figures = (['after', 'before'] as const).map((comparison) => {
+    const svg = new DOMParser().parseFromString(
+      buildFigure({ ...options, comparison }),
+      'image/svg+xml'
+    );
+    expect(svg.querySelector('parsererror')).toBeNull();
+    expect(svg.documentElement.textContent).toContain(
+      'Typical summer · 05:00 · Threshold 31.5 °C'
+    );
+    const timeMarker = svg.querySelector(
+      'line[stroke="#293d37"]:not([stroke-dasharray])'
+    )!;
+    const top = Number(timeMarker.getAttribute('y1'));
+    const bottom = Number(timeMarker.getAttribute('y2'));
+    const threshold = svg.querySelector('line[stroke-dasharray="4 3"]')!;
+    const thresholdY = Number(threshold.getAttribute('y1'));
+    expect(thresholdY).toBeGreaterThan(top);
+    expect(thresholdY).toBeLessThan(bottom);
+    const curves = [...svg.querySelectorAll('polyline')];
+    expect(curves).toHaveLength(3);
+    for (const curve of curves) {
+      const points = curve.getAttribute('points')!.split(' ');
+      expect(points).toHaveLength(25);
+      for (const point of points) {
+        const y = Number(point.split(',')[1]);
+        expect(y).toBeGreaterThan(top);
+        expect(y).toBeLessThan(bottom);
+      }
+    }
+    const grid = [...svg.querySelectorAll('line[stroke="#e1e6df"]')];
+    expect(grid.length).toBeGreaterThan(1);
+    return {
+      timeX: timeMarker.getAttribute('x1'),
+      thresholdY,
+      scale: grid.map((line) => ({
+        position: line.getAttribute('y1'),
+        label: line.nextElementSibling?.textContent
+      }))
+    };
+  });
+  expect(figures[0]).toEqual(figures[1]);
+});

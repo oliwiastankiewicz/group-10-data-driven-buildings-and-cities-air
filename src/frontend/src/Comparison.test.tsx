@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
@@ -82,4 +82,40 @@ it('previews an individual toggle and removes comparison when the last selection
   expect(
     screen.queryByRole('button', { name: 'After' })
   ).not.toBeInTheDocument();
+});
+
+it('matches the selected location and hourly availability at the comfort threshold', async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/planning']}>
+      <App />
+    </MemoryRouter>
+  );
+  await user.click(screen.getByRole('checkbox', { name: /Street trees/ }));
+  await user.click(screen.getByRole('checkbox', { name: /Cooling refuge/ }));
+  await user.click(screen.getByRole('tab', { name: 'Thermal' }));
+  const time = screen.getByRole('slider', { name: 'Hour of day' });
+  time.focus();
+  await user.keyboard('{ArrowRight}{ArrowRight}');
+  fireEvent.change(screen.getByRole('slider', { name: /Comfort threshold/ }), {
+    target: { value: '27' }
+  });
+  await user.selectOptions(screen.getByLabelText('Cooling location'), 'n03');
+  expect(screen.getByText('27.0 °C · Usable')).toBeVisible();
+
+  await user.click(screen.getByText('Details', { selector: 'summary' }));
+  const availability = within(
+    screen.getByRole('group', { name: 'Parco del Valentino hourly availability' })
+  );
+  expect(
+    availability.getByRole('button', { name: 'Parco del Valentino 16:00: usable' })
+  ).toBeVisible();
+
+  await user.click(screen.getByRole('button', { name: 'Before' }));
+  expect(screen.getByText('30.7 °C · Above threshold')).toBeVisible();
+  expect(
+    availability.getByRole('button', {
+      name: 'Parco del Valentino 16:00: above threshold'
+    })
+  ).toBeVisible();
 });

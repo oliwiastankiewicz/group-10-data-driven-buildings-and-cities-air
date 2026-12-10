@@ -341,6 +341,10 @@ export function credit(temp: number, threshold: number): number {
   return Math.max(0, Math.min(1, c));
 }
 
+function nodeTemperature(air: number, shade: number, mods: ScenarioMods): number {
+  return air + shade + (mods.node ?? 0);
+}
+
 export function derive(
   scnId: string,
   hour: number,
@@ -352,7 +356,7 @@ export function derive(
   const air = baselineAir + (mods.air ?? 0);
 
   const ns: DerivedNode[] = nodes.map((n) => {
-    const t = air + n.shade + (mods.node ?? 0);
+    const t = nodeTemperature(air, n.shade, mods);
     return {
       id: n.id,
       name: n.name,
@@ -395,6 +399,18 @@ export function derive(
     barriers: rs.filter((r) => !r.passable).length,
     hottest: ns.slice().sort((a, b) => b.temp - a.temp)[0]
   };
+}
+
+export function nodeDayProfile(
+  scenario: string,
+  node: CoolingNodeSpec,
+  mods: ScenarioMods = {}
+): number[] {
+  const { curve } = getScenario(scenario);
+  const airAdjustment = mods.air ?? 0;
+  return curve.map((_, hour) =>
+    nodeTemperature(airAt(curve, hour) + airAdjustment, node.shade, mods)
+  );
 }
 
 export function chainCredit(

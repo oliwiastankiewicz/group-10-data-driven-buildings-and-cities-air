@@ -680,7 +680,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
                 .filter((r) => r.mesh.visible)
                 .map((r) => ({
                   id: r.id,
-                  points: r.points.map((p) => project(p.x, p.z, p.y))
+                  points: r.points.map((p) => project(p.x, p.z, p.y)),
+                  highlighted: r.outline.visible
                 }))
             : []
         );
@@ -1035,7 +1036,8 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
                 )
                 .map((r) => ({
                   id: r.id,
-                  points: r.path.map(([x, z]) => point(x, z))
+                  points: r.path.map(([x, z]) => point(x, z)),
+                  highlighted: r.id === st.selectedRouteId
                 }))
             : []
         );

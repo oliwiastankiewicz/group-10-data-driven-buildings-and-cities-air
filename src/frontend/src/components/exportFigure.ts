@@ -1,13 +1,15 @@
 import {
+  comparisonMods,
+  type Comparison,
   connectedHours,
   dayProfile,
   derive,
   getScenario,
   interventions,
   modsFor,
-  comparisonMods,
-  Comparison,
-  nodes
+  nodeDayProfile,
+  nodes,
+  type ScenarioMods
 } from '../data/cityData';
 import { hourLabel } from '../state/AppContext';
 import type { AnalysisMode } from './Workspace';
@@ -108,36 +110,44 @@ export function buildFigure(options: FigureOptions): string {
       420
     );
   } else {
-    const series =
-      mode === 'thermal'
-        ? [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
-            name: n.name,
-            color: ['#c65b4b', '#378b75', '#367e9b'][i],
-            values: getScenario(scenario).curve.map(
-              (t) => t + n.shade + (mods.air ?? 0) + (mods.node ?? 0)
-            )
-          }))
-        : [
-            {
-              name: 'Before',
-              color: '#c65b4b',
-              values: dayProfile(scenario, threshold).map((p) => p.air)
-            },
-            {
-              name: 'After',
-              color: '#378b75',
-              values: dayProfile(
-                scenario,
-                threshold,
-                modsFor(activeInterventions)
-              ).map((p) => p.air)
-            }
-          ];
-    const y = (t: number) => 350 - ((t - 14) / 30) * 240;
-    [20, 25, 30, 35, 40].forEach((t) => {
+    const thermalSeries = (profileMods: ScenarioMods = {}) =>
+      nodes.slice(0, 3).map((node, i) => ({
+        name: node.name,
+        color: ['#c65b4b', '#378b75', '#367e9b'][i],
+        values: nodeDayProfile(scenario, node, profileMods)
+      }));
+    const projectedMods = modsFor(activeInterventions);
+    const thermal = mode === 'thermal';
+    const before = thermal
+      ? thermalSeries()
+      : [{
+          name: 'Before',
+          color: '#c65b4b',
+          values: dayProfile(scenario, threshold).map((p) => p.air)
+        }];
+    const after = thermal
+      ? thermalSeries(projectedMods)
+      : [{
+          name: 'After',
+          color: '#378b75',
+          values: dayProfile(scenario, threshold, projectedMods).map((p) => p.air)
+        }];
+    const allSeries = [...before, ...after];
+    const plottedSeries = thermal
+      ? (comparison === 'before' ? before : after)
+      : allSeries;
+    // Include both sets of temperatures so separately exported comparisons share a scale.
+    const values = allSeries.flatMap((s) => s.values);
+    const low = Math.min(14, Math.min(...values) - 1);
+    const high = Math.max(44, Math.max(...values) + 1);
+    const plotTop = 110;
+    const plotBottom = 350;
+    const y = (t: number) =>
+      plotBottom - ((t - low) / (high - low)) * (plotBottom - plotTop);
+    for (let t = Math.ceil(low / 5) * 5; t <= high; t += 5) {
       add('line', { x1: 60, x2: 610, y1: y(t), y2: y(t), stroke: '#e1e6df' });
       label(temperature(t), 4, y(t) + 3, 10);
-    });
+    }
     [0, 6, 12, 18, 24].forEach((h) =>
       label(`${String(h).padStart(2, '0')}:00`, 45 + (h / 24) * 550, 374, 10)
     );
@@ -149,7 +159,7 @@ export function buildFigure(options: FigureOptions): string {
       stroke: '#293d37',
       'stroke-dasharray': '4 3'
     });
-    series.forEach((s, i) => {
+    plottedSeries.forEach((s, i) => {
       add('polyline', {
         points: s.values
           .map((t, h) => `${60 + (h / 24) * 550},${y(t)}`)
@@ -177,8 +187,8 @@ export function buildFigure(options: FigureOptions): string {
     add('line', {
       x1: 60 + (hour / 24) * 550,
       x2: 60 + (hour / 24) * 550,
-      y1: 100,
-      y2: 350,
+      y1: plotTop,
+      y2: plotBottom,
       stroke: '#293d37'
     });
     if (mode === 'interventions') {
