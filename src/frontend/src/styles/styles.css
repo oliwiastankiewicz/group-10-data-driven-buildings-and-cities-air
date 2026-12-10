@@ -181,3 +181,6 @@ input[type='checkbox'] { accent-color: #3c6552; width: 16px; height: 16px; margi
 
 .analysis-fetch-state { position: absolute; z-index: 6; left: 64px; right: calc(var(--map-right) + 16px); top: calc(var(--toolbar-height) + 76px); padding: 18px; border: 1px solid #d5dcd5; border-radius: 6px; background: white; line-height: 1.6; }
 .analysis-fetch-state button { margin-top: 12px; }
+
+.map-hover { @apply absolute left-16 top-32 z-20 max-w-72 rounded border border-[#d4dbd4] bg-white px-4 py-3 text-xs shadow-sm pointer-events-none; }
+.map-hover .selection-readout { margin: 0; border: 0; padding: 0; }

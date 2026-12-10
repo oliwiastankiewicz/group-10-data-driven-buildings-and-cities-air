@@ -1,3 +1,4 @@
+import { FeatureReadout } from './FeatureReadout';
 import type { ConnectivityResponse, InterventionsResponse, ThermalResponse } from '../api/contracts';
 import {
   chainCredit,
@@ -60,8 +61,6 @@ export function ModePanel({
   const projected = remote ? remote.projected : derive(scenario, hour, threshold, projectedMods);
   const baseline = remote ? remote.baseline : derive(scenario, hour, threshold);
   const d = remote ? remote.state : derive(scenario, hour, threshold, mods);
-  const node = d.nodes.find((n) => n.id === selectedNode);
-  const route = d.routes.find((r) => r.id === selectedRoute)!;
   const hours = planning?.connected_hours ?? connectivity?.connected_hours ?? connectedHours(scenario, threshold, mods);
   const series = mode === 'thermal' && thermal ? thermal.series : [nodes[0], nodes[1], nodes[2]].map((n, i) => ({
     name: n.name,
@@ -84,28 +83,7 @@ export function ModePanel({
       <dd>{value}</dd>
     </div>
   );
-  const selectionReadout = (
-    <>
-      {selectionKind === 'node' && node && (
-        <div className="selection-readout">
-          <strong>{node.name}</strong>
-          <span>
-            {temperature(node.temp)} °{unit} ·{' '}
-            {node.usable ? 'Usable' : 'Above threshold'}
-          </span>
-        </div>
-      )}
-      {selectionKind === 'route' && (
-        <div className="selection-readout">
-          <strong>{route.name}</strong>
-          <span>
-            {route.length.toLocaleString()} m · {temperature(route.temp)} °{unit}
-          </span>
-          <span>{route.passable ? 'Open' : 'Heat barrier'}</span>
-        </div>
-      )}
-    </>
-  );
+  const selectionReadout = selectionKind && (selectionKind === 'route' || selectedNode) ? <FeatureReadout feature={{kind: selectionKind, id: selectionKind === 'route' ? selectedRoute : selectedNode!}} state={d} /> : null;
 
   return (
     <>
