@@ -24,3 +24,9 @@ PYTHONPATH=src .venv/bin/python -m backend.build_check
 Tests exercise the real HTTP/application/service path and substitute only the external Groq transport. They do not call the live model.
 
 CI runs separate lint, build and test jobs for frontend and backend on pull requests into `dev` and pushes to `dev`. Locally, run frontend checks from its directory with `npm ci`, `npm run lint`, `npm run build`, and `npm test -- --run`. Backend lint is `.venv/bin/python -m ruff check src/backend src/tests`; the build command above compiles every backend module and checks application imports and API schema without a Groq key. Any failing command fails its CI job. There is no deployment step.
+
+## Frontend connection
+
+Start the API on port 8000 using the command above. In a second terminal, run `npm ci` and `npm run dev` from the frontend directory. The frontend and built preview forward same-origin `/api` requests to `http://127.0.0.1:8000`; set `OPEN_CITY_API_TARGET` when launching Vite if your backend uses another local address. No API key belongs in frontend code. For a hosted static build, the host must route `/api` to the backend under the same origin; deployment is not configured here.
+
+To repeat the cross-application chat check, install both backend development dependencies and frontend dependencies, then run `PYTHON_BIN=/absolute/path/to/your/venv/bin/python npm run check:chat` from the frontend directory. It starts temporary local servers, uses the real typed Axios functions through Vite's proxy into FastAPI and the chat service, and replaces only the external model transport. It checks conversation continuation, session isolation, role changes, provider failure and recovery, then stops the servers. No live Groq calls are made. The normal browser UI uses the real provider when `GROQ_API_KEY` is configured and shows a recoverable unavailable message otherwise.
