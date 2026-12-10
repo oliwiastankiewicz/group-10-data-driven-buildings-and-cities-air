@@ -1,5 +1,8 @@
 /* global process, console */
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { createServer as createSocketServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +25,7 @@ const backend = spawn(python, [`${root}src/tests/chat_fixture.py`, String(backen
 backend.on('error', (error) => { startupError = error; });
 let diagnostics = '';
 backend.stderr.on('data', (data) => { diagnostics += String(data); });
+const viteCache = await mkdtemp(join(tmpdir(), 'open-city-chat-check-'));
 let vite;
 try {
   let healthy = false;
@@ -34,7 +38,7 @@ try {
   }
   assert.ok(healthy, `Backend fixture did not start: ${diagnostics}`);
   process.env.OPEN_CITY_API_TARGET = backendUrl;
-  vite = await createServer({ server: { host: '127.0.0.1', port: 0 }, optimizeDeps: { noDiscovery: true, include: [] } });
+  vite = await createServer({ cacheDir: viteCache, server: { host: '127.0.0.1', port: 0 }, optimizeDeps: { noDiscovery: true, include: [] } });
   await vite.listen();
   const frontendPort = vite.httpServer.address().port;
   const { apiClient } = await vite.ssrLoadModule('/src/api/client.ts');
@@ -51,4 +55,5 @@ try {
 } finally {
   if (vite) await vite.close();
   backend.kill('SIGTERM');
+  await rm(viteCache, { recursive: true, force: true });
 }
