@@ -18,7 +18,9 @@ Layers: `api` validates HTTP requests; `services` orchestrates conversations; `c
 
 ```sh
 .venv/bin/python -m pytest
-PYTHONPYCACHEPREFIX=/tmp/open-city-pycache .venv/bin/python -m compileall -q src/backend
+PYTHONPATH=src .venv/bin/python -m backend.build_check
 ```
 
 Tests exercise the real HTTP/application/service path and substitute only the external Groq transport. They do not call the live model.
+
+CI runs separate lint, build and test jobs for frontend and backend on pull requests into `dev` and pushes to `dev`. Locally, run frontend checks from its directory with `npm ci`, `npm run lint`, `npm run build`, and `npm test -- --run`. Backend lint is `.venv/bin/python -m ruff check src/backend src/tests`; the build command above compiles every backend module and checks application imports and API schema without a Groq key. Any failing command fails its CI job. There is no deployment step.

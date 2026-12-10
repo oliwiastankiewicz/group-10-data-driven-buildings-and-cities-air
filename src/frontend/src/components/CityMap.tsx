@@ -565,7 +565,7 @@ export const CityMap = forwardRef<CityMapHandle, CityMapProps>(function CityMap(
               if (wz > 41) continue;
               const area = areaAt(wx, wz);
               const n = hash(x * 0.37, y * 0.51);
-              let off = 0;
+              let off;
               if (area) off = area.type === 'park' ? -5.0 : 0.7;
               else if (onStreet(wx, wz)) off = 1.6;
               else off = 0.3;

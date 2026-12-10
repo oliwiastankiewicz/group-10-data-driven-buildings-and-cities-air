@@ -1,3 +1,9 @@
+import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
+import pytest
+from backend.services.chat import ChatProviderError
+from backend.tools import normalize_departure_time
 from types import SimpleNamespace
 
 from backend.services.chat import ShadePathChatbot
@@ -42,14 +48,8 @@ def test_chat_returns_normal_response():
     )
 
 
-import json
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
-import pytest
 
-from backend.services.chat import ChatProviderError
-from backend.tools import normalize_departure_time
 
 
 def tool_call(name, arguments):

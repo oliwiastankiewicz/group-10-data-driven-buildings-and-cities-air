@@ -22,3 +22,6 @@ Thumbs.db
 
 # Python test cache
 .pytest_cache/
+
+# Python lint cache
+.ruff_cache/

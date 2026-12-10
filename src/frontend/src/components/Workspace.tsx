@@ -148,8 +148,7 @@ export function Workspace() {
             setPanelTab('analysis');
             navigate({ pathname: MODES[next][2], search });
             e.currentTarget
-              .querySelectorAll<HTMLButtonElement>('[role="tab"]')
-              [next].focus();
+              .querySelectorAll<HTMLButtonElement>('[role="tab"]')[next].focus();
           }}
         >
           {MODES.map(([id, label, path]) => (
