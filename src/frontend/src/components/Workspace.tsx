@@ -4,6 +4,7 @@ import { CityMap, CityMapHandle } from './CityMap';
 import { downloadFigure } from './exportFigure';
 import { ModePanel } from './ModePanel';
 import { Timeline } from './Timeline';
+import { ChatPanel } from './ChatPanel';
 import { scenarios } from '../data/cityData';
 import { LayerState, useAppState } from '../state/AppContext';
 
@@ -43,6 +44,7 @@ export function Workspace() {
     () => (pathname === '/settings' ? 'settings' : null)
   );
   const [panelOpen, setPanelOpen] = useState(true);
+  const [panelTab, setPanelTab] = useState<'analysis' | 'chat'>('analysis');
   const [selectedRoute, setSelectedRoute] = useState('r1');
   const [openRoutes, setOpenRoutes] = useState(true);
   const [supports3D, setSupports3D] = useState(true);
@@ -143,6 +145,7 @@ export function Workspace() {
                 : e.key === 'End'
                   ? 2
                   : (index + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
+            setPanelTab('analysis');
             navigate({ pathname: MODES[next][2], search });
             e.currentTarget
               .querySelectorAll<HTMLButtonElement>('[role="tab"]')
@@ -157,7 +160,7 @@ export function Workspace() {
               aria-selected={mode === id}
               aria-controls="analysis-panel"
               tabIndex={mode === id ? 0 : -1}
-              onClick={() => navigate({ pathname: path, search })}
+              onClick={() => { setPanelTab('analysis'); navigate({ pathname: path, search }); }}
             >
               {label}
             </button>
@@ -372,7 +375,7 @@ export function Workspace() {
           className="panel-toggle"
           aria-label={panelOpen ? 'Hide panel' : 'Show panel'}
           aria-expanded={panelOpen}
-          aria-controls="analysis-panel"
+          aria-controls="workspace-panel"
           onClick={() => setPanelOpen(!panelOpen)}
         >
           <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
@@ -414,12 +417,23 @@ export function Workspace() {
         />
       </div>
       <aside
-        id="analysis-panel"
+        id="workspace-panel"
         className="workspace-panel"
-        role="tabpanel"
-        aria-labelledby={`tab-${mode}`}
         hidden={!panelOpen}
       >
+        <div role="tablist" aria-label="Panel content" className="mode-tabs mb-5"
+          onKeyDown={(event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? 'analysis' : event.key === 'End' ? 'chat' : panelTab === 'analysis' ? 'chat' : 'analysis';
+            setPanelTab(next);
+            document.getElementById(`panel-tab-${next}`)?.focus();
+          }}>
+          {(['analysis', 'chat'] as const).map((tab) => <button key={tab} role="tab" id={`panel-tab-${tab}`}
+            aria-selected={panelTab === tab} aria-controls={tab === 'analysis' ? 'analysis-panel' : 'chat-panel'}
+            tabIndex={panelTab === tab ? 0 : -1} onClick={() => setPanelTab(tab)}>{tab === 'analysis' ? 'Analysis' : 'Chat'}</button>)}
+        </div>
+        <div id="analysis-panel" role="tabpanel" aria-labelledby={`tab-${mode} panel-tab-analysis`} hidden={panelTab !== 'analysis'}>
         <div className="panel-heading">
           <h2>{MODES.find((m) => m[0] === mode)![1]}</h2>
         </div>
@@ -440,6 +454,8 @@ export function Workspace() {
           openRoutes={openRoutes}
           setOpenRoutes={setOpenRoutes}
         />
+        </div>
+        <div id="chat-panel" role="tabpanel" aria-labelledby="panel-tab-chat" hidden={panelTab !== 'chat'}><ChatPanel /></div>
       </aside>
       <div className="map-legend" aria-label="Map legend">
         {layers.thermal ? (
