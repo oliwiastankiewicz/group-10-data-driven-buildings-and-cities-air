@@ -40,6 +40,7 @@ def create_app(*, chat_client=None, settings: Settings | None = None, analysis_d
     app.include_router(analysis_router)
 
     @app.get("/api/health")
+    @app.get("/api/status")
     def health():
         return {"status": "ok"}
 

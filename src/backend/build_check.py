@@ -11,6 +11,7 @@ def main():
 
     schema = create_app(settings=Settings()).openapi()
     assert "/api/health" in schema["paths"]
+    assert "/api/status" in schema["paths"]
     assert "/api/chat" in schema["paths"]
     print("Backend compilation and application import smoke check passed.")
 

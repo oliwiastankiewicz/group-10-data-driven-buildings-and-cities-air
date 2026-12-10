@@ -30,6 +30,7 @@ def test_http_rejects_invalid_input(patch):
 def test_http_returns_unavailable_without_key_and_health_still_works():
     with TestClient(create_app(settings=Settings())) as client:
         assert client.get("/api/health").json() == {"status": "ok"}
+        assert client.get("/api/status").json() == {"status": "ok"}
         response = client.post("/api/chat", json={"message": "Hello", "session_id": "one"})
     assert response.status_code == 503
     assert "not configured" in response.json()["detail"]
