@@ -1,1 +1,2 @@
 requirements*.txt text eol=lf
+docs/10-Cooler-Outside.key filter=lfs diff=lfs merge=lfs -text
